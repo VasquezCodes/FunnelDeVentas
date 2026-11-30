@@ -75,7 +75,7 @@ Cada etapa se cuenta en la **quincena en que ocurre** (Q1 = días 1–15, Q2 = d
 | Indicador | Pipeline | Cuenta si… | Fecha |
 |---|---|---|---|
 | `discoveries` | 2. Proceso de venta | Tiene rellena «Fecha Discovery call» (`E8TbhQxVUbihOhdbZdXz`), **o** su etapa es Discovery call (`d5395feb-…`), **o** su etapa es No show (`b0704ad7-…`) y una etiqueta del contacto contiene «discovery» | «Fecha Discovery call»; si falta, `lastStageChangeAt`; si falta, `createdAt` |
-| `llamadas` | 2. Proceso de venta | Toda oportunidad creada en el pipeline | Hipótesis: «Fecha Llamada inicial / Demo / …» (`e6eBJUkL6dyWxo6jxw70`); si falta, `createdAt`. A validar con las cifras de control |
+| `llamadas` | 2. Proceso de venta | Toda oportunidad creada en el pipeline | `createdAt`. Cuentan los downsell; no cuentan las que están en «🧲 Lead magnet». Validado (ver «Resultado de la validación») |
 | `propuestas` | 2. Proceso de venta | Tiene rellena «Fecha Presentación Propuesta» (`Xg4R9m08DdbXRZz4tEvT`) | Esa fecha. Hipótesis: solo esto sale cerca pero no igual; el artefacto distingue «propuestas directas» (sin discovery). Hay que ajustarlo hasta cuadrar |
 | `ventas` | 2. Proceso de venta | Tiene rellena «Fecha Firma de contrato» (`B5ltPYXTWJwmWGeqAKzR`) y el tipo es FLECHA o ARCO (sin downsell, satélite, otro ni sin clasificar) | Esa fecha. Hipótesis, a validar |
 | `eleads` | 1.2 + 1.1 | Todas las oportunidades de 1.2, más las de 1.1 en etapas «con reacción» (como mínimo «Llamada agendada» y «Seguimiento corto plazo») | `createdAt`. Hipótesis, a validar |
@@ -148,4 +148,4 @@ La captura manual es **temporal**. Todos los datos acabarán viniendo de sus fue
 - **Reglas ajustadas para cuadrar:**
   - en «1.1 Prospección en frío» el canal es siempre Prospección;
   - una propuesta solo cuenta si la oportunidad tuvo discovery (el artefacto cuenta aparte las «propuestas directas»).
-- **No cuadra: llamadas.** Ni con «Fecha Llamada inicial» ni con la fecha de creación: hay meses con 15 de diferencia en el total y el reparto entre Publicidad y Newsletter/BBDD es distinto. Sigue manual hasta conocer la regla del artefacto.
+- **Llamadas, cuadra tras leer el artefacto.** Su desglose (`drill.items.llamadas`) dice qué oportunidades contó y con qué fecha: todas las de «2. Proceso de venta», el día que se crearon (1.053 de 1.053), con los downsell incluidos y sin las que están en «🧲 Lead magnet» (71 de 74 ya estaban ahí al generarlo y no las contó). Con esa regla, las 8 filas de llamadas quedan a ±2 y el total cuadra exacto de enero a agosto. Llamadas pasa a venir del CRM.
