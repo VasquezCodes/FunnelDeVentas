@@ -4,7 +4,7 @@
  * Implementa el mismo contrato `FuenteDatos` que la fuente de ejemplo, así
  * que el tablero no sabe —ni tiene por qué saber— de dónde salen las cifras.
  *
- * El plan es real y viene de SharePoint. Los reales salen de Firestore
+ * El plan es real y viene de SharePoint. Los reales salen de Postgres
  * (`lib/reales/almacen.ts`), quincena a quincena; el mes se calcula con la
  * regla de `lib/reales/mes.ts`.
  */
@@ -81,7 +81,7 @@ const obtenerPlan = cache(async (): Promise<PlanEnCache> => {
 
 /**
  * Las quincenas guardadas, con sus totales ya calculados, una vez por
- * petición. En Firestore nunca hay totales (lib/captura/totales.ts): se
+ * petición. En la base nunca hay totales (lib/captura/totales.ts): se
  * completan aquí para que los reales, la meta a la fecha y la cobertura
  * vean las mismas cifras.
  */

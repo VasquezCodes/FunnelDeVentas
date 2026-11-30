@@ -1,14 +1,11 @@
 /**
- * Los reales, en Firestore.
+ * Los reales, en Postgres.
  *
- * Un documento por quincena en la colección `quincenas` (en local,
- * `quincenas-dev`), con id el del periodo ('2026-09-Q1') y el campo
- * `valores`: id de indicador → número. Vacío no es cero: una casilla vacía
- * no se guarda.
+ * Una fila por quincena en la tabla `quincenas`, con id el del periodo
+ * ('2026-09-Q1') y la columna `valores`: id de indicador → número. Vacío no
+ * es cero: una casilla vacía no se guarda.
  *
- * Solo el servidor habla con Firestore, con el Admin SDK. Las reglas de la
- * base niegan todo al navegador: sin cuentas de usuario no habría forma
- * segura de dejarle entrar.
+ * Solo el servidor habla con la base: el navegador nunca la ve.
  *
  * Sin caché entre peticiones, a propósito: lo guardado tiene que verse al
  * recargar. `cache` de React solo evita repetir la lectura dentro de una
@@ -18,41 +15,9 @@
 import 'server-only'
 
 import { cache } from 'react'
-import { cert, getApps, initializeApp, type App } from 'firebase-admin/app'
-import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 
+import { sql } from '@/lib/db'
 import type { ValoresPorQuincena } from '@/lib/reales/mes'
-
-/** Falta una variable: se dice cuál, no «algo salió mal». */
-function exigir(nombre: string): string {
-  const valor = process.env[nombre]
-  if (!valor) {
-    throw new Error(
-      `Falta ${nombre}. Los resultados se guardan en Firebase y sin esa variable no hay forma de entrar.`,
-    )
-  }
-  return valor
-}
-
-/** Una sola instancia por proceso: inicializar dos veces lanza. */
-function aplicacion(): App {
-  return (
-    getApps()[0] ??
-    initializeApp({
-      credential: cert({
-        projectId: exigir('FIREBASE_PROJECT_ID'),
-        clientEmail: exigir('FIREBASE_CLIENT_EMAIL'),
-        // En Vercel y en .env la clave suele llegar con los saltos de línea
-        // escritos como «\n»; el certificado los necesita de verdad.
-        privateKey: exigir('FIREBASE_PRIVATE_KEY').replace(/\\n/g, '\n'),
-      }),
-    })
-  )
-}
-
-function coleccion() {
-  return getFirestore(aplicacion()).collection(process.env.FIRESTORE_COLECCION || 'quincenas')
-}
 
 /** Solo números finitos: lo que no lo sea se ignora, no se inventa. */
 function valoresDe(dato: unknown): Record<string, number> {
@@ -65,11 +30,9 @@ function valoresDe(dato: unknown): Record<string, number> {
 }
 
 export const leerQuincenas = cache(async (): Promise<ValoresPorQuincena> => {
-  const instantanea = await coleccion().get()
+  const filas = await sql()<{ id: string; valores: unknown }[]>`select id, valores from quincenas`
   const quincenas: ValoresPorQuincena = {}
-  for (const documento of instantanea.docs) {
-    quincenas[documento.id] = valoresDe(documento.get('valores'))
-  }
+  for (const fila of filas) quincenas[fila.id] = valoresDe(fila.valores)
   return quincenas
 })
 
@@ -80,7 +43,7 @@ export interface EstadoQuincenas {
 }
 
 /**
- * La lectura que usa el tablero: nunca lanza. Si Firestore falla, el plan se
+ * La lectura que usa el tablero: nunca lanza. Si la base falla, el plan se
  * sigue enseñando sin reales y el motivo sube hasta un aviso en pantalla.
  * Nunca se cae a datos de ejemplo: un tablero que miente en silencio es peor
  * que uno que avisa.
@@ -89,30 +52,20 @@ export const estadoDeQuincenas = cache(async (): Promise<EstadoQuincenas> => {
   try {
     return { quincenas: await leerQuincenas(), error: null }
   } catch (error) {
-    console.error('[reales] No se pudieron leer las quincenas de Firestore:', error)
+    console.error('[reales] No se pudieron leer las quincenas de Postgres:', error)
     return { quincenas: {}, error: error instanceof Error ? error.message : String(error) }
   }
 })
 
 // ── Configuración: el enlace del plan ────────────────────────────────────
 
-/**
- * La configuración de este entorno. Un documento por colección de
- * quincenas, así local (`quincenas-dev`) y producción (`quincenas`) guardan
- * cada uno su enlace y cambiar uno no toca el otro.
- */
-function configuracion() {
-  return getFirestore(aplicacion())
-    .collection('configuracion')
-    .doc(process.env.FIRESTORE_COLECCION || 'quincenas')
-}
-
 /** El enlace del plan que se eligió desde la captura, o null si nunca se cambió. */
 export async function leerEnlaceGuardado(): Promise<{ url: string; version: string } | null> {
-  const documento = await configuracion().get()
-  const url = documento.get('urlPlan')
+  const [fila] = await sql()<{ valor: { urlPlan?: unknown; versionPlan?: unknown } }[]>`
+    select valor from configuracion where clave = 'plan'`
+  const url = fila?.valor.urlPlan
   if (typeof url !== 'string' || url === '') return null
-  const version = documento.get('versionPlan')
+  const version = fila.valor.versionPlan
   return { url, version: typeof version === 'string' ? version : '0' }
 }
 
@@ -122,22 +75,23 @@ export async function leerEnlaceGuardado(): Promise<{ url: string; version: stri
  * que caduque la caché.
  */
 export async function guardarEnlace(url: string): Promise<void> {
-  await configuracion().set(
-    { urlPlan: url, versionPlan: String(Date.now()), actualizadoEn: FieldValue.serverTimestamp() },
-    { merge: true },
-  )
+  const valor = { urlPlan: url, versionPlan: String(Date.now()) }
+  await sql()`
+    insert into configuracion (clave, valor) values ('plan', ${sql().json(valor)})
+    on conflict (clave) do update set valor = excluded.valor, actualizado_en = now()`
 }
 
 /**
- * Reemplaza enteros los documentos de las quincenas indicadas, de un golpe:
- * o se guardan todas o ninguna. Reemplazar (y no fusionar) es lo que hace
- * que una cifra borrada en la captura desaparezca también aquí.
+ * Reemplaza enteras las quincenas indicadas, de un golpe: o se guardan todas
+ * o ninguna. Reemplazar (y no fusionar) es lo que hace que una cifra borrada
+ * en la captura desaparezca también aquí.
  */
 export async function guardarQuincenas(documentos: ValoresPorQuincena): Promise<void> {
-  const destino = coleccion()
-  const lote = destino.firestore.batch()
-  for (const [id, valores] of Object.entries(documentos)) {
-    lote.set(destino.doc(id), { valores, actualizadoEn: FieldValue.serverTimestamp() })
-  }
-  await lote.commit()
+  const db = sql()
+  const filas = Object.entries(documentos).map(([id, valores]) => ({ id, valores: db.json(valores) }))
+  if (filas.length === 0) return
+  // Una sola sentencia: Postgres la aplica entera o no aplica nada.
+  await db`
+    insert into quincenas ${db(filas, 'id', 'valores')}
+    on conflict (id) do update set valores = excluded.valores, actualizado_en = now()`
 }

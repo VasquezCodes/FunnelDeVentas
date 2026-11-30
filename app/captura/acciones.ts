@@ -74,7 +74,7 @@ export async function guardarMes(entrada: {
     return {
       ok: false,
       motivo: 'servidor',
-      mensaje: 'No se pudo guardar en Firebase. Inténtalo de nuevo en un momento.',
+      mensaje: 'No se pudo guardar en la base de datos. Inténtalo de nuevo en un momento.',
     }
   }
 
@@ -149,7 +149,7 @@ export async function cambiarPlan(entrada: { url: string; clave: string }): Prom
     await guardarEnlace(enlace.url)
   } catch (error) {
     console.error('[plan] No se pudo guardar el enlace', error)
-    return { ok: false, motivo: 'servidor', mensaje: 'No se pudo guardar el enlace en Firebase. Inténtalo de nuevo.' }
+    return { ok: false, motivo: 'servidor', mensaje: 'No se pudo guardar el enlace en la base de datos. Inténtalo de nuevo.' }
   }
 
   revalidatePath('/')

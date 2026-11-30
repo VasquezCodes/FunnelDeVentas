@@ -3,8 +3,8 @@
  *
  * El plan cambia: cada mes se cierra un libro nuevo («Plan de Negocio 0726»)
  * y a veces trae filas nuevas. El enlace se elige desde la captura y se
- * guarda en Firebase; la variable `SHAREPOINT_PLAN_URL` queda solo como
- * respaldo, para el primer arranque o si Firebase no responde.
+ * guarda en Postgres; la variable `SHAREPOINT_PLAN_URL` queda solo como
+ * respaldo, para el primer arranque o si la base no responde.
  */
 
 import 'server-only'
@@ -25,7 +25,7 @@ export const enlaceDelPlan = cache(async (): Promise<EnlaceDelPlan> => {
     const guardado = await leerEnlaceGuardado()
     if (guardado) return { ...guardado, origen: 'captura' }
   } catch (error) {
-    // Sin Firebase el tablero sigue: lee el libro de la variable de entorno.
+    // Sin base de datos el tablero sigue: lee el libro de la variable de entorno.
     console.error('[plan] No se pudo leer el enlace guardado; se usa SHAREPOINT_PLAN_URL.', error)
   }
   const url = process.env.SHAREPOINT_PLAN_URL

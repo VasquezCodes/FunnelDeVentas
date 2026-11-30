@@ -6,7 +6,7 @@
  * es la comprobación de las filas «Cero» del Excel, hecha imposible de fallar.
  *
  * Se usa en los dos lados con la misma regla: la pantalla de captura, al
- * teclear, y la lectura de los reales para el tablero. En Firestore no se
+ * teclear, y la lectura de los reales para el tablero. En la base no se
  * guarda ningún total, así que uno nunca se queda viejo.
  */
 
@@ -64,7 +64,7 @@ export function sumandosConDato(
 }
 
 /**
- * Todas las quincenas leídas de Firestore, cada una con sus totales.
+ * Todas las quincenas leídas de la base, cada una con sus totales.
  *
  * Se completa al leer, una sola vez, para que los reales, la meta a la fecha
  * de un mes en curso y la cobertura vean los mismos totales. Si solo los

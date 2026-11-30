@@ -1,7 +1,7 @@
 /**
  * La contraseña de captura.
  *
- * No hay cuentas: una contraseña compartida, que vive en Vercel como
+ * No hay cuentas: una contraseña compartida, que vive en el .env de la VPS como
  * `CLAVE_CAPTURA`, es lo que impide que cualquiera con el enlace cambie las
  * cifras. Se pide en cada guardado.
  *
