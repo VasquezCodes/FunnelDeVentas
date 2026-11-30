@@ -40,6 +40,25 @@ describe('leerPipeline', () => {
     expect(llamadas).toBe(5)
   })
 
+  it('guarda solo lo que leen las reglas: la API trae ~150 MB y el contenedor tiene 512', async () => {
+    const completa = {
+      id: 'o1', name: 'X', pipelineId: 'P', pipelineStageId: 'e', status: 'open', source: 'Web', createdAt: '2026-11-01T00:00:00Z',
+      contactId: 'c1', contact: { tags: ['a'], email: 'x@y.z', score: [1, 2] }, relations: [{ grande: true }],
+      attributions: [{ utmSessionSource: 'google' }],
+      customFields: [
+        { id: 'E8TbhQxVUbihOhdbZdXz', fieldValueDate: 1 },
+        { id: 'campo-que-nadie-lee', fieldValueString: 'mucho texto' },
+      ],
+    }
+    const fetchFalso = async () => respuesta(200, { opportunities: [completa], meta: {} })
+    const [o] = await leerPipeline('P', { fetch: fetchFalso as typeof fetch, esperar: sinEspera })
+    expect(o).not.toHaveProperty('relations')
+    expect(o.contact).toEqual({ tags: ['a'] })
+    expect(o.customFields).toEqual([{ id: 'E8TbhQxVUbihOhdbZdXz', fieldValueDate: 1 }])
+    expect(o.attributions).toEqual([{ utmSessionSource: 'google' }])
+    expect(o.source).toBe('Web')
+  })
+
   it('un 401 no se reintenta', async () => {
     let llamadas = 0
     const fetchFalso = async () => (llamadas++, respuesta(401))

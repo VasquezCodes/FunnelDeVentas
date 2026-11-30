@@ -28,6 +28,22 @@ export interface Oportunidad {
   attributions?: Record<string, unknown>[]
 }
 
+/**
+ * Los campos personalizados que leen las reglas. Al leer HighLevel se tira el
+ * resto (ver ghl.ts), así que una regla que lea otro campo tiene que añadirlo aquí.
+ */
+export const CAMPO = {
+  llamada: 'e6eBJUkL6dyWxo6jxw70',
+  discovery: 'E8TbhQxVUbihOhdbZdXz',
+  propuesta: 'Xg4R9m08DdbXRZz4tEvT',
+  firma: 'B5ltPYXTWJwmWGeqAKzR',
+  mejorServicio: 'd2FyOqIyc26ewTmZNlRK',
+  servicioContratado: 'JjK8ezXbqyftgpNgmjPO',
+  /** Los dos con el historial del lead («Entra como lead por …»). */
+  historial1: 'kMRcTaNx7zWeM4swVilj',
+  historial2: 'k4xGVDX2eqhLUcj0IH7C',
+} as const
+
 /** Los canales del plan, más el que no se pudo atribuir. */
 export type CanalCrm = Canal | 'sin-identificar'
 

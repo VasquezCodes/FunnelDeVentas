@@ -6,16 +6,9 @@
 
 import { canalDe } from '@/lib/crm/canal'
 import { esDownsell, tipoVenta } from '@/lib/crm/tipo'
-import type { CampoPersonalizado, CanalCrm, Embudo, Oportunidad } from '@/lib/crm/tipos'
+import { CAMPO, type CampoPersonalizado, type CanalCrm, type Embudo, type Oportunidad } from '@/lib/crm/tipos'
 import type { ValoresPorQuincena } from '@/lib/reales/mes'
 import { CANALES } from '@/lib/tipos'
-
-const CAMPO = {
-  llamada: 'e6eBJUkL6dyWxo6jxw70',
-  discovery: 'E8TbhQxVUbihOhdbZdXz',
-  propuesta: 'Xg4R9m08DdbXRZz4tEvT',
-  firma: 'B5ltPYXTWJwmWGeqAKzR',
-}
 const ETAPA_DISCOVERY = 'd5395feb-c5e2-4dbc-a64c-d007c0ab1fbd'
 const ETAPA_NO_SHOW = 'b0704ad7-957b-4e87-ac7f-cc096b3aa40e'
 /** Etapas de «1.1 Prospección en frío» que cuentan como reacción: Llamada agendada y Seguimiento corto plazo. */

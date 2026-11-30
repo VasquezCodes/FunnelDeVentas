@@ -7,7 +7,7 @@
  * reintentos, se lanza: una lectura a medias daría cifras falsas.
  */
 
-import { PIPELINE_11, PIPELINE_12, PIPELINE_2, type Embudo, type Oportunidad } from '@/lib/crm/tipos'
+import { CAMPO, PIPELINE_11, PIPELINE_12, PIPELINE_2, type Embudo, type Oportunidad } from '@/lib/crm/tipos'
 
 const BASE = 'https://services.leadconnectorhq.com'
 const POR_PAGINA = 100
@@ -38,11 +38,34 @@ export async function leerPipeline(pipelineId: string, opciones: Opciones = {}):
   for (;;) {
     const cuerpo = await pedirConReintentos(() => pedir(base + cursor, { headers: cabeceras }), esperar)
     const pagina = cuerpo.opportunities as Oportunidad[]
-    todas.push(...pagina)
+    todas.push(...pagina.map(recortar))
     if (pagina.length < POR_PAGINA) return todas
     cursor = `&startAfter=${cuerpo.meta.startAfter}&startAfterId=${cuerpo.meta.startAfterId}`
     await esperar(PAUSA_MS)
   }
+}
+
+const CAMPOS_USADOS: ReadonlySet<string> = new Set(Object.values(CAMPO))
+
+/**
+ * Solo lo que leen las reglas. Los tres pipelines traen ~150 MB de JSON,
+ * casi todo campos personalizados que nadie lee, y enteros no caben en el contenedor.
+ */
+function recortar(o: Oportunidad): Oportunidad {
+  return {
+    id: o.id,
+    name: o.name,
+    pipelineId: o.pipelineId,
+    pipelineStageId: o.pipelineStageId,
+    status: o.status,
+    source: o.source,
+    createdAt: o.createdAt,
+    lastStageChangeAt: o.lastStageChangeAt,
+    contactId: o.contactId,
+    contact: o.contact ? { tags: o.contact.tags } : o.contact,
+    customFields: o.customFields?.filter((c) => CAMPOS_USADOS.has(c.id)),
+    attributions: o.attributions,
+  } satisfies Record<keyof Oportunidad, unknown> // sin olvidar ningún campo de la interfaz
 }
 
 async function pedirConReintentos(

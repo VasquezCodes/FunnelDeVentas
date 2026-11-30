@@ -4,7 +4,7 @@
  * finanzas cambia una, se cambia aquí y en ese documento.
  */
 
-import type { CanalCrm, Oportunidad } from '@/lib/crm/tipos'
+import { CAMPO, type CanalCrm, type Oportunidad } from '@/lib/crm/tipos'
 
 /** Por orden: gana la primera fila con alguna coincidencia. */
 const POR_TEXTO: [CanalCrm | 'excluir', string[]][] = [
@@ -22,8 +22,7 @@ const POR_TEXTO: [CanalCrm | 'excluir', string[]][] = [
 const ATRIBUCION_PAGADA = ['paid search', 'paid social', 'adwords', 'gclid', 'fbclid', 'facebook ads', 'facebook_ads', 'utm_medium=cpc', 'wbraid', 'gbraid']
 const ATRIBUCION_ORGANICA = ['organic search', 'referral', 'social media']
 
-/** Los dos campos con el historial del lead («Entra como lead por …»). */
-const CAMPOS_HISTORIAL = ['kMRcTaNx7zWeM4swVilj', 'k4xGVDX2eqhLUcj0IH7C']
+const CAMPOS_HISTORIAL = [CAMPO.historial1, CAMPO.historial2]
 
 export function canalPorTexto(texto: string): CanalCrm | 'excluir' | null {
   const t = texto.toLowerCase()
