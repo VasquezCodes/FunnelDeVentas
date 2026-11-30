@@ -268,8 +268,8 @@ export interface FuenteDatos {
   indicadores(): Promise<Indicador[]>
   /** Periodos con datos, del más reciente al más antiguo. */
   periodos(): Promise<Periodo[]>
-  /** Metas del plan. En un mes en curso, las de lo que ya pasó (ver lib/reales/mes.ts). */
-  metas(periodoId: string): Promise<Meta[]>
+  /** Metas del plan. En un mes en curso, las de lo que ya pasó hasta `hoy` (AAAA-MM-DD; ver lib/reales/mes.ts). */
+  metas(periodoId: string, hoy: string): Promise<Meta[]>
   reales(periodoId: string): Promise<Real[]>
   /** Las tasas del plan: las hipótesis de conversión, iguales para todos los periodos. */
   tasas(): Promise<TasaDelPlan[]>

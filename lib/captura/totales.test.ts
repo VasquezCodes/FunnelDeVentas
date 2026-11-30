@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 
 import { completarQuincenas, completarTotales, sumandosConDato } from '@/lib/captura/totales'
 import { INDICADORES_DEL_PLAN } from '@/lib/plan/catalogo'
-import { totalesCalculadosEn } from '@/lib/plan/sumas'
+import { TOTALES_CALCULADOS, totalesCalculadosEn } from '@/lib/plan/sumas'
 import { metasDelMes } from '@/lib/reales/mes'
 
-/** Los totales de los dos libros que hay: el 0726 reparte Discoveries por canal; los anteriores, no. */
+/**
+ * El mecanismo de sumar se prueba con todos los totales posibles, sin mirar
+ * cuáles llegan hoy del CRM: esa lista cambia al conectar cada fuente. Que lo
+ * del CRM no se recalcula lo prueba su propio caso, con los totales reales.
+ */
 const IDS = INDICADORES_DEL_PLAN.map((i) => i.id)
-const CON_DESGLOSE = totalesCalculadosEn(IDS)
-const SIN_DESGLOSE = totalesCalculadosEn(IDS.filter((id) => !id.startsWith('discoveries.')))
+const CON_DESGLOSE: ReadonlySet<string> = TOTALES_CALCULADOS
+const SIN_DESGLOSE: ReadonlySet<string> = new Set([...TOTALES_CALCULADOS].filter((id) => id !== 'discoveries'))
 
 describe('completarTotales', () => {
   it('con los siete canales, el total es su suma', () => {
@@ -41,17 +45,22 @@ describe('completarTotales', () => {
     expect(completarTotales({ eleads: 20 }, CON_DESGLOSE)).toEqual({})
   })
 
-  it('con un libro que reparte Discoveries, su total es la suma de los canales y gana a la cifra tecleada', () => {
+  it('con un libro que reparte Propuestas, su total es la suma de los canales y gana a la cifra tecleada', () => {
     const salida = completarTotales(
-      { discoveries: 20, 'discoveries.publicidad': 8, 'discoveries.prospeccion': 3 },
+      { propuestas: 20, 'propuestas.publicidad': 8, 'propuestas.prospeccion': 3 },
       CON_DESGLOSE,
     )
-    expect(salida.discoveries).toBe(11)
+    expect(salida.propuestas).toBe(11)
   })
 
-  it('con un libro que reparte Discoveries, una cifra tecleada antes sin canales no cuenta', () => {
-    // Septiembre se guardó con el libro anterior: 29 discoveries y ningún canal.
-    expect(completarTotales({ discoveries: 29 }, CON_DESGLOSE)).toEqual({})
+  it('con un libro que reparte Propuestas, una cifra tecleada antes sin canales no cuenta', () => {
+    expect(completarTotales({ propuestas: 29 }, CON_DESGLOSE)).toEqual({})
+  })
+
+  it('el total de Discoveries que llega del CRM se respeta, aunque sus canales sumen menos', () => {
+    // El CRM incluye en el total lo que no se pudo atribuir a ningún canal.
+    const salida = completarTotales({ discoveries: 12, 'discoveries.publicidad': 9 }, totalesCalculadosEn(IDS))
+    expect(salida.discoveries).toBe(12)
   })
 
   it('con un libro que no la reparte, Discoveries es la cifra tecleada', () => {

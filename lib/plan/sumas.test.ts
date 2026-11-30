@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { INDICADORES_DEL_PLAN } from '@/lib/plan/catalogo'
+import { INDICADORES_CRM } from '@/lib/crm/embudo'
 import { SUMANDOS, TOTALES_CALCULADOS, idsCapturables, totalesCalculadosEn } from '@/lib/plan/sumas'
 
 /**
@@ -103,39 +104,32 @@ describe('TOTALES_CALCULADOS', () => {
 })
 
 describe('totalesCalculadosEn', () => {
-  it('Discoveries solo se calcula en el libro que la reparte por canal', () => {
-    expect(totalesCalculadosEn(CON_DESGLOSE).has('discoveries')).toBe(true)
-    expect(totalesCalculadosEn(SIN_DESGLOSE).has('discoveries')).toBe(false)
-  })
-
-  it('Propuestas, igual: es un total solo donde el libro la reparte', () => {
-    expect(totalesCalculadosEn(CON_DESGLOSE).has('propuestas')).toBe(true)
-    expect(totalesCalculadosEn(SIN_PROPUESTAS).has('propuestas')).toBe(false)
-  })
-
-  it('los otros cinco se calculan en los dos libros', () => {
+  it('Llamadas, el ingreso total y el gasto de captación se calculan en todos los libros', () => {
     for (const ids of [CON_DESGLOSE, SIN_DESGLOSE]) {
       expect([...totalesCalculadosEn(ids)]).toEqual(
-        expect.arrayContaining(['eleads', 'llamadas', 'ventas', 'ingreso-total', 'captacion-total']),
+        expect.arrayContaining(['llamadas', 'ingreso-total', 'captacion-total']),
       )
     }
+  })
+
+  it('un total sin ninguno de sus sumandos en el libro no se calcula', () => {
+    expect(totalesCalculadosEn(['ingreso-otros']).has('llamadas')).toBe(false)
+  })
+
+  it('lo que viene de HighLevel nunca se calcula', () => {
+    for (const id of INDICADORES_CRM) expect(totalesCalculadosEn(CON_DESGLOSE).has(id)).toBe(false)
   })
 })
 
 describe('idsCapturables', () => {
   it('deja fuera los totales del plan y conserva el resto, en su orden', () => {
-    const ids = ['eleads', 'eleads.publicidad', 'discoveries', 'ingreso-total', 'ingreso-otros']
-    expect([...idsCapturables(ids)]).toEqual(['eleads.publicidad', 'discoveries', 'ingreso-otros'])
+    const ids = ['llamadas', 'llamadas.publicidad', 'ingreso-total', 'ingreso-otros']
+    expect([...idsCapturables(ids)]).toEqual(['llamadas.publicidad', 'ingreso-otros'])
   })
 
-  it('con Discoveries por canal se teclean sus canales y no el total', () => {
-    const ids = idsCapturables(CON_DESGLOSE)
-    expect(ids.has('discoveries')).toBe(false)
-    expect(ids.has('discoveries.publicidad')).toBe(true)
-  })
-
-  it('sin desglose, Discoveries y Propuestas se siguen tecleando', () => {
-    expect(idsCapturables(SIN_DESGLOSE).has('discoveries')).toBe(true)
-    expect(idsCapturables(SIN_DESGLOSE).has('propuestas')).toBe(true)
+  it('lo que viene de HighLevel no se teclea', () => {
+    const capturables = idsCapturables(CON_DESGLOSE)
+    for (const id of INDICADORES_CRM) expect(capturables.has(id)).toBe(false)
+    expect(capturables.has('publicidad-inversion')).toBe(true)
   })
 })

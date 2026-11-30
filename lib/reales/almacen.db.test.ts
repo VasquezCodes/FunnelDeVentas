@@ -11,13 +11,13 @@ import {
 
 beforeEach(async () => {
   await migrar()
-  await sql()`truncate quincenas, configuracion`
+  await sql()`truncate quincenas, quincenas_crm, configuracion`
 })
 
 describe('quincenas en Postgres', () => {
   it('guarda y lee quincenas', async () => {
-    await guardarQuincenas({ '2026-09-Q1': { discoveries: 12 } })
-    expect(await leerQuincenas()).toEqual({ '2026-09-Q1': { discoveries: 12 } })
+    await guardarQuincenas({ '2026-09-Q1': { 'publicidad-inversion': 12 } })
+    expect(await leerQuincenas()).toEqual({ '2026-09-Q1': { 'publicidad-inversion': 12 } })
   })
 
   it('reemplaza, no fusiona', async () => {
@@ -36,6 +36,14 @@ describe('quincenas en Postgres', () => {
   it('ignora valores no finitos', async () => {
     await sql()`insert into quincenas (id, valores) values ('2026-09-Q1', ${sql().json({ x: '7', y: null, z: 3 })})`
     expect(await leerQuincenas()).toEqual({ '2026-09-Q1': { z: 3 } })
+  })
+})
+
+describe('mezcla con el CRM', () => {
+  it('para discoveries manda el CRM; lo demás, lo tecleado', async () => {
+    await guardarQuincenas({ '2026-11-Q1': { discoveries: 99, 'publicidad-inversion': 1200 } })
+    await sql()`insert into quincenas_crm (id, valores) values ('2026-11-Q1', ${sql().json({ discoveries: 12, llamadas: 40 })})`
+    expect(await leerQuincenas()).toEqual({ '2026-11-Q1': { discoveries: 12, 'publicidad-inversion': 1200 } })
   })
 })
 

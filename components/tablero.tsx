@@ -56,6 +56,8 @@ export interface DatosPrecargados {
   } | null
   /** Por qué no se pudieron leer los resultados guardados, o null. */
   errorReales?: string | null
+  /** La última sincronización con HighLevel (lib/crm/aviso.ts), o null. */
+  avisoSync?: { nivel: 'ok' | 'incidencia'; texto: string } | null
   /** La fecha de hoy (ISO), según el servidor. */
   hoy?: string
 }
@@ -74,6 +76,7 @@ export function Tablero({
   tasas = SIN_TASAS,
   procedencia = null,
   errorReales = null,
+  avisoSync = null,
   hoy,
 }: DatosPrecargados) {
   const [vista, setVista] = useState<Vista>('tablero')
@@ -415,6 +418,7 @@ export function Tablero({
       <div className="flex flex-col gap-8">
         <CabeceraMes periodo={periodo} comparativas={comparativas} />
         {errorReales && <AvisoReales motivo={errorReales} />}
+        {avisoSync && <AvisoSync {...avisoSync} />}
         <Carrusel paneles={paneles} />
         {procedencia && procedencia.incidencias.length > 0 && (
           <AvisoIncidencias incidencias={procedencia.incidencias} />
@@ -463,6 +467,21 @@ function AvisoReales({ motivo }: { motivo: string }) {
         No se pudieron leer los resultados guardados ({motivo}). El tablero enseña el plan sin
         reales.
       </span>
+    </p>
+  )
+}
+
+/** Cuándo se leyó HighLevel por última vez; en ámbar si falló o lleva más de una hora sin leerse. */
+function AvisoSync({ nivel, texto }: { nivel: 'ok' | 'incidencia'; texto: string }) {
+  return (
+    <p
+      className="flex items-center gap-2 text-xs text-muted-foreground"
+      style={nivel === 'incidencia' ? { color: 'var(--estado-alerta)' } : undefined}
+    >
+      {nivel === 'incidencia' && (
+        <TriangleAlert strokeWidth={1.5} aria-hidden="true" className="size-4 shrink-0" />
+      )}
+      {texto}
     </p>
   )
 }

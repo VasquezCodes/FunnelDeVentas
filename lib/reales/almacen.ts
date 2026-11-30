@@ -16,8 +16,11 @@ import 'server-only'
 
 import { cache } from 'react'
 
+import type { EstadoSync } from '@/lib/crm/aviso'
+import { INDICADORES_CRM } from '@/lib/crm/embudo'
 import { sql } from '@/lib/db'
 import type { ValoresPorQuincena } from '@/lib/reales/mes'
+import { mezclar } from '@/lib/reales/mezcla'
 
 /** Solo números finitos: lo que no lo sea se ignora, no se inventa. */
 function valoresDe(dato: unknown): Record<string, number> {
@@ -29,11 +32,20 @@ function valoresDe(dato: unknown): Record<string, number> {
   return valores
 }
 
-export const leerQuincenas = cache(async (): Promise<ValoresPorQuincena> => {
-  const filas = await sql()<{ id: string; valores: unknown }[]>`select id, valores from quincenas`
+function porQuincena(filas: { id: string; valores: unknown }[]): ValoresPorQuincena {
   const quincenas: ValoresPorQuincena = {}
   for (const fila of filas) quincenas[fila.id] = valoresDe(fila.valores)
   return quincenas
+}
+
+/** Lo tecleado más lo que llega de HighLevel (lib/reales/mezcla.ts). */
+export const leerQuincenas = cache(async (): Promise<ValoresPorQuincena> => {
+  const db = sql()
+  const [manual, crm] = await Promise.all([
+    db<{ id: string; valores: unknown }[]>`select id, valores from quincenas`,
+    db<{ id: string; valores: unknown }[]>`select id, valores from quincenas_crm`,
+  ])
+  return mezclar(porQuincena(manual), porQuincena(crm), INDICADORES_CRM)
 })
 
 export interface EstadoQuincenas {
@@ -94,4 +106,14 @@ export async function guardarQuincenas(documentos: ValoresPorQuincena): Promise<
   await db`
     insert into quincenas ${db(filas, 'id', 'valores')}
     on conflict (id) do update set valores = excluded.valores, actualizado_en = now()`
+}
+
+/** Cómo fue la última sincronización con HighLevel. Nunca lanza: si no se puede leer, cuenta como error. */
+export async function leerEstadoSync(): Promise<EstadoSync> {
+  try {
+    const [fila] = await sql()<{ ultima_ok: Date | null; error: string | null }[]>`select ultima_ok, error from sync_estado`
+    return { ultimaOk: fila?.ultima_ok ?? null, error: fila?.error ?? null }
+  } catch (error) {
+    return { ultimaOk: null, error: error instanceof Error ? error.message : String(error) }
+  }
 }

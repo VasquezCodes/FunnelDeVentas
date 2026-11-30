@@ -119,19 +119,49 @@ export function metasDelMes(
   metasQ1: readonly Meta[],
   metasQ2: readonly Meta[],
   quincenas: ValoresPorQuincena,
+  hoy?: string,
 ): Meta[] {
   const [idQ1, idQ2] = idsDeQuincenas(mesId)
   const metaQ1 = new Map(metasQ1.map((m) => [m.indicadorId, m.valor]))
   const metaQ2 = new Map(metasQ2.map((m) => [m.indicadorId, m.valor]))
+  // Cada quincena pesa lo que ya ha pasado de ella. En un mes cerrado las dos pesan 1 y vale la regla de siempre.
+  const f1 = hoy ? fraccionTranscurrida(idQ1, hoy) : 1
+  const f2 = hoy ? fraccionTranscurrida(idQ2, hoy) : 1
+  const enCurso = f1 < 1 || f2 < 1
 
   return metasMes.map((m) => {
-    const { meta } = resumirMes(
-      valorDe(quincenas[idQ1], m.indicadorId),
-      valorDe(quincenas[idQ2], m.indicadorId),
-      metaQ1.get(m.indicadorId) ?? null,
-      metaQ2.get(m.indicadorId) ?? null,
-      m.valor,
-    )
+    const hayQ1 = valorDe(quincenas[idQ1], m.indicadorId) !== null
+    const hayQ2 = valorDe(quincenas[idQ2], m.indicadorId) !== null
+    let meta: number | null
+    if (enCurso && (hayQ1 || hayQ2)) {
+      meta = (hayQ1 ? (metaQ1.get(m.indicadorId) ?? 0) * f1 : 0) + (hayQ2 ? (metaQ2.get(m.indicadorId) ?? 0) * f2 : 0)
+    } else {
+      meta = resumirMes(
+        hayQ1 ? 0 : null,
+        hayQ2 ? 0 : null,
+        metaQ1.get(m.indicadorId) ?? null,
+        metaQ2.get(m.indicadorId) ?? null,
+        m.valor,
+      ).meta
+    }
     return meta === null || meta === m.valor ? m : { ...m, valor: meta }
   })
+}
+
+/**
+ * Qué parte de una quincena ('2026-11-Q2') ha pasado a fecha de `hoy`
+ * ('YYYY-MM-DD', UTC), contando hoy entero: 0 si no ha empezado, 1 si ya
+ * terminó. Con ella la meta de lo que está en curso se lee «a la fecha».
+ */
+export function fraccionTranscurrida(quincenaId: string, hoy: string): number {
+  const [anio, mes] = quincenaId.split('-').map(Number)
+  const finDeMes = new Date(Date.UTC(anio, mes, 0)).getUTCDate()
+  const [desde, hasta] = quincenaId.endsWith('Q1') ? [1, 15] : [16, finDeMes]
+  const mesHoy = hoy.slice(0, 7)
+  const mesQuincena = quincenaId.slice(0, 7)
+  if (mesHoy !== mesQuincena) return mesHoy > mesQuincena ? 1 : 0
+  const dia = Number(hoy.slice(8, 10))
+  if (dia < desde) return 0
+  if (dia >= hasta) return 1
+  return (dia - desde + 1) / (hasta - desde + 1)
 }

@@ -18,7 +18,8 @@ import { connection } from 'next/server'
 
 import type { Meta, Real } from '@/lib/tipos'
 import { fuenteExcel, procedenciaDelPlan } from '@/lib/plan/fuente'
-import { estadoDeQuincenas } from '@/lib/reales/almacen'
+import { avisoDeSync } from '@/lib/crm/aviso'
+import { estadoDeQuincenas, leerEstadoSync } from '@/lib/reales/almacen'
 import { Tablero } from '@/components/tablero'
 
 /**
@@ -36,15 +37,16 @@ type Carga =
   | { ok: true; datos: Awaited<ReturnType<typeof leerTodo>> }
   | { ok: false; mensaje: string }
 
-async function leerTodo() {
+async function leerTodo(ahora: Date, hoy: string) {
   const fuente = fuenteExcel
 
-  const [indicadores, periodos, procedencia, reales, tasas] = await Promise.all([
+  const [indicadores, periodos, procedencia, reales, tasas, sync] = await Promise.all([
     fuente.indicadores(),
     fuente.periodos(),
     procedenciaDelPlan(),
     estadoDeQuincenas(),
     fuente.tasas(),
+    leerEstadoSync(),
   ])
 
   // El plan entero son unos pocos miles de números: se precarga todo y así
@@ -53,7 +55,7 @@ async function leerTodo() {
   const cargas = await Promise.all(
     periodos.map(async (p) => ({
       id: p.id,
-      metas: await fuente.metas(p.id),
+      metas: await fuente.metas(p.id, hoy),
       reales: await fuente.reales(p.id),
     })),
   )
@@ -73,12 +75,13 @@ async function leerTodo() {
     tasas,
     procedencia,
     errorReales: reales.error,
+    avisoSync: avisoDeSync(sync, ahora),
   }
 }
 
-async function cargar(): Promise<Carga> {
+async function cargar(ahora: Date, hoy: string): Promise<Carga> {
   try {
-    return { ok: true, datos: await leerTodo() }
+    return { ok: true, datos: await leerTodo(ahora, hoy) }
   } catch (error) {
     return { ok: false, mensaje: error instanceof Error ? error.message : String(error) }
   }
@@ -91,14 +94,16 @@ export default async function Pagina() {
 
   // La fecha de hoy, según el servidor: sin ningún resultado guardado, el
   // tablero abre en el periodo de hoy. Se calcula aquí y no en el navegador
-  // para que el servidor y el cliente pinten el mismo periodo.
-  const hoy = new Date().toISOString().slice(0, 10)
+  // para que el servidor y el cliente pinten el mismo periodo. Es la misma
+  // fecha con la que se prorratean las metas del mes en curso.
+  const ahora = new Date()
+  const hoy = ahora.toISOString().slice(0, 10)
 
-  const carga = await cargar()
+  const carga = await cargar(ahora, hoy)
 
   if (!carga.ok) return <NoSePudoLeerElPlan mensaje={carga.mensaje} />
 
-  const { indicadores, periodos, metasPorPeriodo, realesPorPeriodo, tasas, procedencia, errorReales } =
+  const { indicadores, periodos, metasPorPeriodo, realesPorPeriodo, tasas, procedencia, errorReales, avisoSync } =
     carga.datos
 
   return (
@@ -109,6 +114,7 @@ export default async function Pagina() {
       realesPorPeriodo={realesPorPeriodo}
       tasas={tasas}
       errorReales={errorReales}
+      avisoSync={avisoSync}
       hoy={hoy}
       procedencia={{
         libro: procedencia.libro,

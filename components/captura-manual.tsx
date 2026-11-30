@@ -93,6 +93,7 @@ import { resumirMes } from '@/lib/reales/mes'
 import { bloquesDe, bloquesPorCanalDe, type BloqueCaptura } from '@/lib/captura/bloques'
 import { completarTotales } from '@/lib/captura/totales'
 import { ETAPAS_DEL_EMBUDO } from '@/lib/plan/catalogo'
+import { INDICADORES_CRM } from '@/lib/crm/embudo'
 import { idsCapturables, totalesCalculadosEn } from '@/lib/plan/sumas'
 import {
   PATRON_ENTRADA,
@@ -448,7 +449,13 @@ export function CapturaManual({
   // Las cifras tecleadas y, con ellas, los totales de cada quincena. Se
   // recalculan en cada pulsación: son pocas sumas, y un total no puede ir un
   // carácter por detrás de sus canales.
-  const valores = { q1: aValores(borrador.q1), q2: aValores(borrador.q2) }
+  // Lo que llega de HighLevel no se teclea: entra tal cual, junto a lo tecleado.
+  const delCrm = (reales: Real[]) =>
+    Object.fromEntries(reales.filter((r) => INDICADORES_CRM.has(r.indicadorId)).map((r) => [r.indicadorId, r.valor]))
+  const valores = {
+    q1: { ...delCrm(realesQ1), ...aValores(borrador.q1) },
+    q2: { ...delCrm(realesQ2), ...aValores(borrador.q2) },
+  }
   const conTotales = {
     q1: completarTotales(valores.q1, calculados),
     q2: completarTotales(valores.q2, calculados),
@@ -615,19 +622,27 @@ export function CapturaManual({
           )}
           <span className="truncate">{nombre}</span>
         </span>
-        {quincenasAMostrar.map((q) => (
-          <Casilla
-            key={q}
-            id={`${prefijoId}-${q}-${indicador.id}`}
-            // El nombre que se lee en voz alta dice además de qué bloque es:
-            // «Engaged Leads, Publicidad» o «Publicidad, Engaged Leads».
-            etiqueta={`${bloque.titulo}, ${nombre}, ${q === 'q1' ? '1ª' : '2ª'} quincena`}
-            texto={borrador[q][indicador.id] ?? ''}
-            unidad={indicador.unidad}
-            cambiado={cambiado(q, indicador.id)}
-            onEscribir={(texto) => escribir(q, indicador.id, texto)}
-          />
-        ))}
+        {quincenasAMostrar.map((q) =>
+          INDICADORES_CRM.has(indicador.id) ? (
+            // Viene de HighLevel: se enseña, no se teclea.
+            <span key={q} title="Viene de HighLevel" className="pr-3 text-right text-sm text-foreground tabular-nums">
+              {cifra(conTotales[q][indicador.id] ?? null, indicador.unidad)}
+              <span className="ml-1.5 text-[0.65rem] tracking-wide text-muted-foreground uppercase">CRM</span>
+            </span>
+          ) : (
+            <Casilla
+              key={q}
+              id={`${prefijoId}-${q}-${indicador.id}`}
+              // El nombre que se lee en voz alta dice además de qué bloque es:
+              // «Engaged Leads, Publicidad» o «Publicidad, Engaged Leads».
+              etiqueta={`${bloque.titulo}, ${nombre}, ${q === 'q1' ? '1ª' : '2ª'} quincena`}
+              texto={borrador[q][indicador.id] ?? ''}
+              unidad={indicador.unidad}
+              cambiado={cambiado(q, indicador.id)}
+              onEscribir={(texto) => escribir(q, indicador.id, texto)}
+            />
+          ),
+        )}
         {esMes && (
           <span className="text-right text-sm font-medium text-foreground tabular-nums">
             {cifra(total, indicador.unidad)}
