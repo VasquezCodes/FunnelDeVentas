@@ -1,0 +1,44 @@
+# Publica en la VPS: master → /docker/funnel, pruebas → /docker/funnel-pruebas.
+# La clave de cada entorno solo puede ejecutar su publicar.sh (ver despliegue/README.md).
+name: publicar
+
+on:
+  push:
+    branches: [master, pruebas]
+
+concurrency:
+  group: publicar-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CARPETA: ${{ github.ref_name == 'master' && 'funnel' || 'funnel-pruebas' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Construir la imagen
+        run: |
+          echo "COMMIT=${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+          docker build -t "$CARPETA-bf:${GITHUB_SHA::12}" .
+
+      - name: Enviar a la VPS
+        env:
+          CLAVE: ${{ github.ref_name == 'master' && secrets.VPS_SSH_KEY || secrets.VPS_SSH_KEY_PRUEBAS }}
+          HOST: ${{ secrets.VPS_HOST }}
+          HUELLA: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CLAVE" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$HUELLA" > ~/.ssh/known_hosts
+          docker save "$CARPETA-bf:$COMMIT" | gzip \
+            | ssh -i ~/.ssh/deploy "root@$HOST" "publicar $COMMIT"
