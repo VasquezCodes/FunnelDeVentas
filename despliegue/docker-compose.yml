@@ -15,6 +15,10 @@ services:
       AZURE_CLIENT_ID: ${AZURE_CLIENT_ID:?falta AZURE_CLIENT_ID en .env}
       AZURE_CLIENT_SECRET: ${AZURE_CLIENT_SECRET:?falta AZURE_CLIENT_SECRET en .env}
       SHAREPOINT_PLAN_URL: ${SHAREPOINT_PLAN_URL:?falta SHAREPOINT_PLAN_URL en .env}
+      # HighLevel, solo lectura. SYNC_SECRETO protege POST /api/sync-ghl, que llama el cron.
+      GHL_TOKEN: ${GHL_TOKEN:?falta GHL_TOKEN en .env}
+      GHL_LOCATION_ID: ${GHL_LOCATION_ID:?falta GHL_LOCATION_ID en .env}
+      SYNC_SECRETO: ${SYNC_SECRETO:?falta SYNC_SECRETO en .env}
       # Al arrancar, la app aplica las migraciones pendientes. Si fallan no queda sana y publicar.sh vuelve atrás.
       DATABASE_URL: postgresql://funnel:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}@postgres:5432/funnel
     depends_on:

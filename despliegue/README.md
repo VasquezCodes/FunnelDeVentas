@@ -19,6 +19,9 @@ AZURE_TENANT_ID=…
 AZURE_CLIENT_ID=…
 AZURE_CLIENT_SECRET=…
 SHAREPOINT_PLAN_URL=…
+GHL_TOKEN=<Private Integration Token, solo lectura>
+GHL_LOCATION_ID=yu6cN2PzSnUaK1Cv96ik
+SYNC_SECRETO=<aleatorio: openssl rand -hex 24>
 ```
 
 Si falta alguna, el Compose no arranca y dice cuál.
@@ -46,4 +49,12 @@ Restaurar una copia (borra lo que haya en la base):
 
 ```
 docker compose exec -T postgres pg_restore -U funnel -d funnel --clean --if-exists < copias/funnel-AAAA-MM-DD.dump
+```
+
+## Sincronización con HighLevel
+
+Cada 10 minutos, en el crontab de root (una línea por entorno):
+
+```
+*/10 * * * * cd /docker/funnel && docker compose exec -T app sh -c 'wget -qO- --post-data= --header="Authorization: Bearer $SYNC_SECRETO" http://127.0.0.1:3000/api/sync-ghl' >> /var/log/funnel-sync.log 2>&1
 ```
