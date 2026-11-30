@@ -7,36 +7,28 @@
  * reintentos, se lanza: una lectura a medias daría cifras falsas.
  */
 
+import { dormir, exigir, pedirConReintentos } from '@/lib/http'
 import { CAMPO, PIPELINE_11, PIPELINE_12, PIPELINE_2, type Embudo, type Oportunidad } from '@/lib/crm/tipos'
 
 const BASE = 'https://services.leadconnectorhq.com'
 const POR_PAGINA = 100
 const PAUSA_MS = 125
-const INTENTOS = 5
 
 interface Opciones {
   fetch?: typeof fetch
   esperar?: (ms: number) => Promise<void>
 }
 
-const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
-
-function exigir(nombre: string): string {
-  const valor = process.env[nombre]
-  if (!valor) throw new Error(`Falta ${nombre}: sin ella no se puede leer HighLevel.`)
-  return valor
-}
-
 export async function leerPipeline(pipelineId: string, opciones: Opciones = {}): Promise<Oportunidad[]> {
   const pedir = opciones.fetch ?? fetch
   const esperar = opciones.esperar ?? dormir
-  const cabeceras = { Authorization: `Bearer ${exigir('GHL_TOKEN')}`, Version: '2021-07-28' }
-  const base = `${BASE}/opportunities/search?location_id=${exigir('GHL_LOCATION_ID')}&pipeline_id=${pipelineId}&limit=${POR_PAGINA}`
+  const cabeceras = { Authorization: `Bearer ${exigir('GHL_TOKEN', 'HighLevel')}`, Version: '2021-07-28' }
+  const base = `${BASE}/opportunities/search?location_id=${exigir('GHL_LOCATION_ID', 'HighLevel')}&pipeline_id=${pipelineId}&limit=${POR_PAGINA}`
 
   const todas: Oportunidad[] = []
   let cursor = ''
   for (;;) {
-    const cuerpo = await pedirConReintentos(() => pedir(base + cursor, { headers: cabeceras }), esperar)
+    const cuerpo = await pedirPagina(() => pedir(base + cursor, { headers: cabeceras }), esperar)
     const pagina = cuerpo.opportunities as Oportunidad[]
     todas.push(...pagina.map(recortar))
     if (pagina.length < POR_PAGINA) return todas
@@ -68,19 +60,13 @@ function recortar(o: Oportunidad): Oportunidad {
   } satisfies Record<keyof Oportunidad, unknown> // sin olvidar ningún campo de la interfaz
 }
 
-async function pedirConReintentos(
+async function pedirPagina(
   pedir: () => Promise<Response>,
   esperar: (ms: number) => Promise<void>,
 ): Promise<{ opportunities: unknown[]; meta: { startAfter: number; startAfterId: string } }> {
-  for (let intento = 1; ; intento++) {
-    const respuesta = await pedir()
-    if (respuesta.ok) return respuesta.json()
-    const reintentable = respuesta.status === 429 || respuesta.status >= 500
-    if (!reintentable || intento === INTENTOS) {
-      throw new Error(`HighLevel respondió ${respuesta.status} (intento ${intento} de ${INTENTOS}).`)
-    }
-    await esperar(1000 * 2 ** (intento - 1))
-  }
+  const respuesta = await pedirConReintentos(pedir, esperar)
+  if (!respuesta.ok) throw new Error(`HighLevel respondió ${respuesta.status}.`)
+  return respuesta.json()
 }
 
 /** Los tres pipelines del embudo, en paralelo: cada página tarda ~1,3 s, así que tres a la vez son ~3 peticiones/s, lejos del límite de 10/s. */

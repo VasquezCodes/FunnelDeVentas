@@ -8,6 +8,7 @@ import { canalDe } from '@/lib/crm/canal'
 import { esDownsell, tipoVenta } from '@/lib/crm/tipo'
 import { CAMPO, type CampoPersonalizado, type CanalCrm, type Embudo, type Oportunidad } from '@/lib/crm/tipos'
 import type { ValoresPorQuincena } from '@/lib/reales/mes'
+import { quincenaDe, rellenar } from '@/lib/reales/quincenas'
 import { CANALES } from '@/lib/tipos'
 const ETAPA_DISCOVERY = 'd5395feb-c5e2-4dbc-a64c-d007c0ab1fbd'
 const ETAPA_NO_SHOW = 'b0704ad7-957b-4e87-ac7f-cc096b3aa40e'
@@ -32,12 +33,6 @@ export const IDS_DEL_EMBUDO: readonly string[] = [
 export const INDICADORES_CRM: ReadonlySet<string> = new Set(IDS_DEL_EMBUDO)
 
 const fechaDe = (campos: CampoPersonalizado[] | undefined, id: string) => campos?.find((c) => c.id === id)?.fieldValueDate
-
-/** '2026-11-16T…' → '2026-11-Q2'. */
-function quincenaDe(ms: number): string {
-  const iso = new Date(ms).toISOString()
-  return `${iso.slice(0, 7)}-${Number(iso.slice(8, 10)) <= 15 ? 'Q1' : 'Q2'}`
-}
 
 function esDiscovery(o: Oportunidad): boolean {
   if (fechaDe(o.customFields, CAMPO.discovery)) return true
@@ -102,31 +97,5 @@ export function contarEmbudo(entrada: Embudo, hoy: string): ValoresPorQuincena {
   }
   for (const o of entrada.p2) registrar(o, eventosDeVenta(o))
 
-  return rellenar(conteo, hoy)
-}
-
-/** Todas las quincenas desde la primera con eventos hasta la de hoy, con 0 donde no hubo nada. */
-function rellenar(conteo: Map<string, Map<string, number>>, hoy: string): ValoresPorQuincena {
-  const salida: ValoresPorQuincena = {}
-  const primera = [...conteo.keys()].sort()[0]
-  if (!primera) return salida
-  const ultima = quincenaDe(Date.parse(`${hoy}T00:00:00Z`))
-
-  let [anio, mes] = primera.split('-').map(Number)
-  let q = primera.endsWith('Q1') ? 1 : 2
-  for (;;) {
-    const id = `${anio}-${String(mes).padStart(2, '0')}-Q${q}`
-    const fila = conteo.get(id)
-    salida[id] = Object.fromEntries(IDS_DEL_EMBUDO.map((i) => [i, fila?.get(i) ?? 0]))
-    if (id === ultima) return salida
-    if (q === 1) q = 2
-    else {
-      q = 1
-      mes += 1
-      if (mes === 13) {
-        mes = 1
-        anio += 1
-      }
-    }
-  }
+  return rellenar(conteo, IDS_DEL_EMBUDO, hoy)
 }
