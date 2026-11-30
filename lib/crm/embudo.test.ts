@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+
+import { contarEmbudo } from '@/lib/crm/embudo'
+import type { Oportunidad } from '@/lib/crm/tipos'
+
+const DISCOVERY_FECHA = 'E8TbhQxVUbihOhdbZdXz'
+const ETAPA_DISCOVERY = 'd5395feb-c5e2-4dbc-a64c-d007c0ab1fbd'
+const ETAPA_NO_SHOW = 'b0704ad7-957b-4e87-ac7f-cc096b3aa40e'
+const ms = (iso: string) => Date.parse(iso)
+
+let n = 0
+function op(parcial: Partial<Oportunidad>): Oportunidad {
+  n += 1
+  return {
+    id: `o${n}`, name: 'X', pipelineId: '6gTqij1a8kHlRuWknkeY', pipelineStageId: 'otra', status: 'open',
+    source: 'Google ads (Landing)', createdAt: '2026-01-01T00:00:00Z', contactId: `c${n}`, ...parcial,
+  }
+}
+const HOY = '2026-11-30'
+const contar = (p2: Oportunidad[], extra: { p11?: Oportunidad[]; p12?: Oportunidad[] } = {}) =>
+  contarEmbudo({ p11: extra.p11 ?? [], p12: extra.p12 ?? [], p2 }, HOY)
+
+describe('discoveries', () => {
+  it('cuenta por campo, por etapa Discovery y por No show con etiqueta discovery', () => {
+    const q = contar([
+      op({ customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms('2026-11-03T10:00:00Z') }] }),
+      op({ pipelineStageId: ETAPA_DISCOVERY, lastStageChangeAt: '2026-11-04T10:00:00Z' }),
+      op({ pipelineStageId: ETAPA_NO_SHOW, lastStageChangeAt: '2026-11-05T10:00:00Z', contact: { tags: ['Discovery Call - Showed'] } }),
+      op({ pipelineStageId: ETAPA_NO_SHOW, lastStageChangeAt: '2026-11-06T10:00:00Z', contact: { tags: ['otra'] } }),
+    ])
+    expect(q['2026-11-Q1'].discoveries).toBe(3)
+    expect(q['2026-11-Q1']['discoveries.publicidad']).toBe(3)
+  })
+
+  it('un downsell no cuenta', () => {
+    const q = contar([
+      op({ name: '[DS] Y', customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms('2026-11-03T10:00:00Z') }] }),
+      op({ createdAt: '2026-11-03T10:00:00Z' }),
+    ])
+    expect(q['2026-11-Q1'].llamadas).toBe(1)
+    expect(q['2026-11-Q1'].discoveries).toBe(0)
+  })
+
+  it('borde de quincena en UTC: día 15 a las 23:30 es Q1; día 16 a las 00:00 es Q2', () => {
+    const q = contar([
+      op({ customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms('2026-11-15T23:30:00Z') }] }),
+      op({ customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms('2026-11-16T00:00:00Z') }] }),
+    ])
+    expect(q['2026-11-Q1'].discoveries).toBe(1)
+    expect(q['2026-11-Q2'].discoveries).toBe(1)
+  })
+
+  it('una fecha posterior a hoy todavía no cuenta', () => {
+    const q = contar([op({ customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms('2026-12-02T10:00:00Z') }] })])
+    expect(q['2026-12-Q1']).toBeUndefined()
+  })
+
+  it('Sin identificar suma al total y a ningún canal', () => {
+    const q = contar([op({ source: '', customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms('2026-11-03T10:00:00Z') }] })])
+    expect(q['2026-11-Q1'].discoveries).toBe(1)
+    expect(q['2026-11-Q1']['discoveries.publicidad']).toBe(0)
+  })
+})
+
+describe('forma del resultado', () => {
+  it('una oportunidad sin customFields ni contact no lanza y cuenta como llamada', () => {
+    const q = contar([op({ createdAt: '2026-10-20T00:00:00Z', customFields: undefined, contact: undefined })])
+    expect(q['2026-10-Q2'].llamadas).toBe(1)
+  })
+
+  it('las quincenas sin eventos salen con 0 hasta la de hoy', () => {
+    const q = contar([op({ createdAt: '2026-10-20T00:00:00Z' })])
+    expect(Object.keys(q)).toEqual(['2026-10-Q2', '2026-11-Q1', '2026-11-Q2'])
+    expect(q['2026-11-Q2'].discoveries).toBe(0)
+  })
+})
+
+describe('eleads y ventas', () => {
+  it('eleads: todo 1.2 más 1.1 en etapas con reacción', () => {
+    const q = contar([], {
+      p12: [op({ pipelineId: '7wn63eSZv7hQEReQSDOk', createdAt: '2026-11-02T00:00:00Z' })],
+      p11: [
+        op({ pipelineId: 'W3gMBpNxsCvJV5j38EsX', pipelineStageId: '17f48f28-455d-4879-9913-623984287c57', createdAt: '2026-11-02T00:00:00Z', source: 'Auditoría de valor - SDRo' }),
+        op({ pipelineId: 'W3gMBpNxsCvJV5j38EsX', pipelineStageId: 'otra', createdAt: '2026-11-02T00:00:00Z' }),
+      ],
+    })
+    expect(q['2026-11-Q1'].eleads).toBe(2)
+    expect(q['2026-11-Q1']['eleads.prospeccion']).toBe(1)
+  })
+
+  it('ventas FLECHA a `ventas` y ARCO a `ventas-arco`', () => {
+    const firma = (iso: string) => [{ id: 'B5ltPYXTWJwmWGeqAKzR', fieldValueDate: ms(iso) }]
+    const q = contar([
+      op({ name: '[S.F] A', customFields: firma('2026-11-10T00:00:00Z') }),
+      op({ name: 'B', customFields: [...firma('2026-11-10T00:00:00Z'), { id: 'JjK8ezXbqyftgpNgmjPO', fieldValueString: 'A.R.C.O' }] }),
+    ])
+    expect(q['2026-11-Q1'].ventas).toBe(1)
+    expect(q['2026-11-Q1']['ventas-arco']).toBe(1)
+  })
+})
+
+describe('reglas ajustadas con las cifras de control', () => {
+  const PROPUESTA = 'Xg4R9m08DdbXRZz4tEvT'
+  it('una propuesta sin discovery no cuenta como propuesta', () => {
+    const q = contar([
+      op({ customFields: [{ id: PROPUESTA, fieldValueDate: ms('2026-11-05T10:00:00Z') }] }),
+      op({ customFields: [{ id: PROPUESTA, fieldValueDate: ms('2026-11-05T10:00:00Z') }, { id: DISCOVERY_FECHA, fieldValueDate: ms('2026-11-02T10:00:00Z') }] }),
+    ])
+    expect(q['2026-11-Q1'].propuestas).toBe(1)
+  })
+
+  it('en 1.1 el canal es siempre prospección, diga lo que diga la fuente', () => {
+    const q = contar([], {
+      p11: [op({ pipelineId: 'W3gMBpNxsCvJV5j38EsX', pipelineStageId: '17f48f28-455d-4879-9913-623984287c57', createdAt: '2026-11-02T00:00:00Z', source: 'Facebook ads' })],
+    })
+    expect(q['2026-11-Q1']['eleads.prospeccion']).toBe(1)
+    expect(q['2026-11-Q1']['eleads.publicidad']).toBe(0)
+  })
+})
