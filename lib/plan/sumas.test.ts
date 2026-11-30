@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { INDICADORES_DEL_PLAN } from '@/lib/plan/catalogo'
-import { INDICADORES_CRM } from '@/lib/crm/embudo'
+import { IDS_CON_FUENTE } from '@/lib/reales/fuentes'
 import { SUMANDOS, TOTALES_CALCULADOS, idsCapturables, totalesCalculadosEn } from '@/lib/plan/sumas'
 
 /**
@@ -116,20 +116,20 @@ describe('totalesCalculadosEn', () => {
     expect(totalesCalculadosEn(['ingreso-otros']).has('captacion-total')).toBe(false)
   })
 
-  it('lo que viene de HighLevel nunca se calcula', () => {
-    for (const id of INDICADORES_CRM) expect(totalesCalculadosEn(CON_DESGLOSE).has(id)).toBe(false)
+  it('lo que llega de una fuente nunca se calcula', () => {
+    for (const id of IDS_CON_FUENTE) expect(totalesCalculadosEn(CON_DESGLOSE).has(id)).toBe(false)
   })
 })
 
 describe('idsCapturables', () => {
   it('deja fuera los totales del plan y conserva el resto, en su orden', () => {
-    const ids = ['publicidad-inversion', 'ingreso-total', 'ingreso-otros']
-    expect([...idsCapturables(ids)]).toEqual(['publicidad-inversion', 'ingreso-otros'])
+    const ids = ['prospeccion-contactos', 'ingreso-total', 'ingreso-otros']
+    expect([...idsCapturables(ids)]).toEqual(['prospeccion-contactos', 'ingreso-otros'])
   })
 
-  it('lo que viene de HighLevel no se teclea', () => {
+  it('lo que llega de una fuente no se teclea', () => {
     const capturables = idsCapturables(CON_DESGLOSE)
-    for (const id of INDICADORES_CRM) expect(capturables.has(id)).toBe(false)
-    expect(capturables.has('publicidad-inversion')).toBe(true)
+    for (const id of IDS_CON_FUENTE) expect(capturables.has(id)).toBe(false)
+    expect(capturables.has('prospeccion-contactos')).toBe(true)
   })
 })

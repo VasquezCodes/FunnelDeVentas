@@ -18,8 +18,9 @@ import { connection } from 'next/server'
 
 import type { Meta, Real } from '@/lib/tipos'
 import { fuenteExcel, procedenciaDelPlan } from '@/lib/plan/fuente'
-import { avisoDeSync } from '@/lib/crm/aviso'
+import { avisoDeSync } from '@/lib/reales/aviso'
 import { estadoDeQuincenas, leerEstadoSync } from '@/lib/reales/almacen'
+import { FUENTES } from '@/lib/reales/fuentes'
 import { Tablero } from '@/components/tablero'
 
 /**
@@ -40,13 +41,13 @@ type Carga =
 async function leerTodo(ahora: Date, hoy: string) {
   const fuente = fuenteExcel
 
-  const [indicadores, periodos, procedencia, reales, tasas, sync] = await Promise.all([
+  const [indicadores, periodos, procedencia, reales, tasas, syncs] = await Promise.all([
     fuente.indicadores(),
     fuente.periodos(),
     procedenciaDelPlan(),
     estadoDeQuincenas(),
     fuente.tasas(),
-    leerEstadoSync(),
+    Promise.all(FUENTES.map((f) => leerEstadoSync(f.clave))),
   ])
 
   // El plan entero son unos pocos miles de números: se precarga todo y así
@@ -75,7 +76,7 @@ async function leerTodo(ahora: Date, hoy: string) {
     tasas,
     procedencia,
     errorReales: reales.error,
-    avisoSync: avisoDeSync(sync, ahora),
+    avisosSync: FUENTES.map((f, i) => avisoDeSync(f.nombre, syncs[i], ahora)),
   }
 }
 
@@ -103,7 +104,7 @@ export default async function Pagina() {
 
   if (!carga.ok) return <NoSePudoLeerElPlan mensaje={carga.mensaje} />
 
-  const { indicadores, periodos, metasPorPeriodo, realesPorPeriodo, tasas, procedencia, errorReales, avisoSync } =
+  const { indicadores, periodos, metasPorPeriodo, realesPorPeriodo, tasas, procedencia, errorReales, avisosSync } =
     carga.datos
 
   return (
@@ -114,7 +115,7 @@ export default async function Pagina() {
       realesPorPeriodo={realesPorPeriodo}
       tasas={tasas}
       errorReales={errorReales}
-      avisoSync={avisoSync}
+      avisosSync={avisosSync}
       hoy={hoy}
       procedencia={{
         libro: procedencia.libro,

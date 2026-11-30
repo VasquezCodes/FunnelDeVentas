@@ -56,8 +56,8 @@ export interface DatosPrecargados {
   } | null
   /** Por qué no se pudieron leer los resultados guardados, o null. */
   errorReales?: string | null
-  /** La última sincronización con HighLevel (lib/crm/aviso.ts), o null. */
-  avisoSync?: { nivel: 'ok' | 'incidencia'; texto: string } | null
+  /** Cómo fue la última sincronización de cada fuente (lib/reales/aviso.ts). */
+  avisosSync?: { nivel: 'ok' | 'incidencia'; texto: string }[]
   /** La fecha de hoy (ISO), según el servidor. */
   hoy?: string
 }
@@ -76,7 +76,7 @@ export function Tablero({
   tasas = SIN_TASAS,
   procedencia = null,
   errorReales = null,
-  avisoSync = null,
+  avisosSync = [],
   hoy,
 }: DatosPrecargados) {
   const [vista, setVista] = useState<Vista>('tablero')
@@ -418,7 +418,13 @@ export function Tablero({
       <div className="flex flex-col gap-8">
         <CabeceraMes periodo={periodo} comparativas={comparativas} />
         {errorReales && <AvisoReales motivo={errorReales} />}
-        {avisoSync && <AvisoSync {...avisoSync} />}
+        {avisosSync.length > 0 && (
+          <div className="flex flex-col gap-1">
+            {avisosSync.map((a) => (
+              <AvisoSync key={a.texto} {...a} />
+            ))}
+          </div>
+        )}
         <Carrusel paneles={paneles} />
         {procedencia && procedencia.incidencias.length > 0 && (
           <AvisoIncidencias incidencias={procedencia.incidencias} />
@@ -471,7 +477,7 @@ function AvisoReales({ motivo }: { motivo: string }) {
   )
 }
 
-/** Cuándo se leyó HighLevel por última vez; en ámbar si falló o lleva más de una hora sin leerse. */
+/** Cuándo se leyó una fuente por última vez; en ámbar si falló, lleva más de una hora sin leerse o sus datos se pararon. */
 function AvisoSync({ nivel, texto }: { nivel: 'ok' | 'incidencia'; texto: string }) {
   return (
     <p

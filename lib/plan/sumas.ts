@@ -18,7 +18,7 @@
  */
 
 import type { Indicador } from '@/lib/tipos'
-import { INDICADORES_CRM } from '@/lib/crm/embudo'
+import { IDS_CON_FUENTE } from '@/lib/reales/fuentes'
 import { INDICADORES_DEL_PLAN } from '@/lib/plan/catalogo'
 
 function idsDonde(condicion: (i: Indicador) => boolean): string[] {
@@ -45,12 +45,12 @@ export const SUMANDOS: ReadonlyMap<string, readonly string[]> = new Map([
 /** Todos los indicadores que pueden calcularse, en algún libro. */
 export const TOTALES_CALCULADOS: ReadonlySet<string> = new Set(SUMANDOS.keys())
 
-/** Los totales que se calculan en un plan: los que tienen alguna de sus partes entre sus filas, salvo los del CRM. */
+/** Los totales que se calculan en un plan: los que tienen alguna de sus partes entre sus filas, salvo los que llegan de una fuente. */
 export function totalesCalculadosEn(ids: Iterable<string>): Set<string> {
   const delPlan = new Set(ids)
   return new Set(
     [...SUMANDOS]
-      .filter(([total, sumandos]) => !INDICADORES_CRM.has(total) && sumandos.some((id) => delPlan.has(id)))
+      .filter(([total, sumandos]) => !IDS_CON_FUENTE.has(total) && sumandos.some((id) => delPlan.has(id)))
       .map(([total]) => total),
   )
 }
@@ -62,5 +62,5 @@ export function totalesCalculadosEn(ids: Iterable<string>): Set<string> {
 export function idsCapturables(ids: Iterable<string>): Set<string> {
   const lista = [...ids]
   const calculados = totalesCalculadosEn(lista)
-  return new Set(lista.filter((id) => !calculados.has(id) && !INDICADORES_CRM.has(id)))
+  return new Set(lista.filter((id) => !calculados.has(id) && !IDS_CON_FUENTE.has(id)))
 }

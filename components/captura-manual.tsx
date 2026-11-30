@@ -93,7 +93,7 @@ import { resumirMes } from '@/lib/reales/mes'
 import { bloquesDe, bloquesPorCanalDe, type BloqueCaptura } from '@/lib/captura/bloques'
 import { completarTotales } from '@/lib/captura/totales'
 import { ETAPAS_DEL_EMBUDO } from '@/lib/plan/catalogo'
-import { INDICADORES_CRM } from '@/lib/crm/embudo'
+import { IDS_CON_FUENTE, fuenteDe } from '@/lib/reales/fuentes'
 import { idsCapturables, totalesCalculadosEn } from '@/lib/plan/sumas'
 import {
   PATRON_ENTRADA,
@@ -449,12 +449,12 @@ export function CapturaManual({
   // Las cifras tecleadas y, con ellas, los totales de cada quincena. Se
   // recalculan en cada pulsación: son pocas sumas, y un total no puede ir un
   // carácter por detrás de sus canales.
-  // Lo que llega de HighLevel no se teclea: entra tal cual, junto a lo tecleado.
-  const delCrm = (reales: Real[]) =>
-    Object.fromEntries(reales.filter((r) => INDICADORES_CRM.has(r.indicadorId)).map((r) => [r.indicadorId, r.valor]))
+  // Lo que llega de una fuente (HighLevel, Meta + Google) no se teclea: entra tal cual, junto a lo tecleado.
+  const deFuentes = (reales: Real[]) =>
+    Object.fromEntries(reales.filter((r) => IDS_CON_FUENTE.has(r.indicadorId)).map((r) => [r.indicadorId, r.valor]))
   const valores = {
-    q1: { ...delCrm(realesQ1), ...aValores(borrador.q1) },
-    q2: { ...delCrm(realesQ2), ...aValores(borrador.q2) },
+    q1: { ...deFuentes(realesQ1), ...aValores(borrador.q1) },
+    q2: { ...deFuentes(realesQ2), ...aValores(borrador.q2) },
   }
   const conTotales = {
     q1: completarTotales(valores.q1, calculados),
@@ -614,6 +614,7 @@ export function CapturaManual({
     const { total, plan } = delMes(indicador)
     const nombre = nombreDeFila(bloque, indicador)
     const Icono = iconoDeFila(bloque, indicador)
+    const fuente = fuenteDe(indicador.id)
     return (
       <div key={indicador.id} className={cn(claseRejilla, BANDA_FILA, 'border-t py-1.5', HAIRLINE)}>
         <span title={indicador.definicion} className="flex min-w-0 items-center gap-2.5 text-sm text-foreground">
@@ -623,11 +624,11 @@ export function CapturaManual({
           <span className="truncate">{nombre}</span>
         </span>
         {quincenasAMostrar.map((q) =>
-          INDICADORES_CRM.has(indicador.id) ? (
-            // Viene de HighLevel: se enseña, no se teclea.
-            <span key={q} title="Viene de HighLevel" className="pr-3 text-right text-sm text-foreground tabular-nums">
+          fuente ? (
+            // Viene de una fuente: se enseña, no se teclea.
+            <span key={q} title={`Viene de ${fuente.nombre}`} className="pr-3 text-right text-sm text-foreground tabular-nums">
               {cifra(conTotales[q][indicador.id] ?? null, indicador.unidad)}
-              <span className="ml-1.5 text-[0.65rem] tracking-wide text-muted-foreground uppercase">CRM</span>
+              <span className="ml-1.5 text-[0.65rem] tracking-wide text-muted-foreground uppercase">{fuente.marca}</span>
             </span>
           ) : (
             <Casilla

@@ -16,10 +16,10 @@ import 'server-only'
 
 import { cache } from 'react'
 
-import type { EstadoSync } from '@/lib/crm/aviso'
-import { INDICADORES_CRM } from '@/lib/crm/embudo'
+import type { EstadoSync } from '@/lib/reales/aviso'
 import { sql } from '@/lib/db'
 import type { ValoresPorQuincena } from '@/lib/reales/mes'
+import { FUENTES, type Fuente } from '@/lib/reales/fuentes'
 import { mezclar } from '@/lib/reales/mezcla'
 
 /** Solo números finitos: lo que no lo sea se ignora, no se inventa. */
@@ -38,14 +38,15 @@ function porQuincena(filas: { id: string; valores: unknown }[]): ValoresPorQuinc
   return quincenas
 }
 
-/** Lo tecleado más lo que llega de HighLevel (lib/reales/mezcla.ts). */
+/** Lo tecleado más lo que llega de cada fuente (lib/reales/mezcla.ts). */
 export const leerQuincenas = cache(async (): Promise<ValoresPorQuincena> => {
   const db = sql()
-  const [manual, crm] = await Promise.all([
-    db<{ id: string; valores: unknown }[]>`select id, valores from quincenas`,
-    db<{ id: string; valores: unknown }[]>`select id, valores from quincenas_crm`,
-  ])
-  return mezclar(porQuincena(manual), porQuincena(crm), INDICADORES_CRM)
+  const leer = (tabla: string) => db<{ id: string; valores: unknown }[]>`select id, valores from ${db(tabla)}`
+  const [manual, ...deFuentes] = await Promise.all([leer('quincenas'), ...FUENTES.map((f) => leer(f.tabla))])
+  return mezclar(
+    porQuincena(manual),
+    FUENTES.map((f, i) => ({ valores: porQuincena(deFuentes[i]), ids: f.ids })),
+  )
 })
 
 export interface EstadoQuincenas {
@@ -109,11 +110,12 @@ export async function guardarQuincenas(documentos: ValoresPorQuincena): Promise<
 }
 
 /** Cómo fue la última sincronización con HighLevel. Nunca lanza: si no se puede leer, cuenta como error. */
-export async function leerEstadoSync(): Promise<EstadoSync> {
+export async function leerEstadoSync(fuente: Fuente): Promise<EstadoSync> {
   try {
-    const [fila] = await sql()<{ ultima_ok: Date | null; error: string | null }[]>`select ultima_ok, error from sync_estado`
-    return { ultimaOk: fila?.ultima_ok ?? null, error: fila?.error ?? null }
+    const [fila] = await sql()<{ ultima_ok: Date | null; error: string | null; ultimo_dato: string | null }[]>`
+      select ultima_ok, error, ultimo_dato::text from sync_estado where fuente = ${fuente}`
+    return { ultimaOk: fila?.ultima_ok ?? null, error: fila?.error ?? null, ultimoDato: fila?.ultimo_dato ?? null }
   } catch (error) {
-    return { ultimaOk: null, error: error instanceof Error ? error.message : String(error) }
+    return { ultimaOk: null, error: error instanceof Error ? error.message : String(error), ultimoDato: null }
   }
 }
