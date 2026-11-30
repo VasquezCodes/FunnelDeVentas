@@ -46,6 +46,8 @@ if [ -n "$(id_de ${carpeta}-bf:actual)" ] && [ "$(id_de ${carpeta}-bf:actual)" !
   docker tag ${carpeta}-bf:actual ${carpeta}-bf:anterior
 fi
 docker tag "${carpeta}-bf:$commit" ${carpeta}-bf:actual
+# La base tiene que estar arriba antes que la app (en la primera publicación aún no existe). Si ya corre, no hace nada.
+docker compose up -d --wait postgres
 # Si el contenedor ni siquiera arranca, no se corta acá: la espera de salud falla y se vuelve atrás.
 docker compose up -d --no-deps --force-recreate app || true
 
