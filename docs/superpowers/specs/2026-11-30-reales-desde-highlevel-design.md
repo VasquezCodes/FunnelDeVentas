@@ -135,3 +135,7 @@ Comprobado ya, el 30/11/2026: aplicando solo «Fecha Discovery call» sin downse
 ## Pendiente de decidir (de Roberto)
 
 - La migración a la VPS es un proyecto previo con su propio diseño. Este documento da por hecho que, cuando se construya, la app corre en la VPS y la sincronización es un cron de la propia máquina (cada 10 minutos, sin límite de duración de función).
+
+## Decisión posterior (30/11/2026)
+
+La captura manual es **temporal**. Todos los datos acabarán viniendo de sus fuentes: HighLevel ahora; después Meta, Google y la facturación de Odoo. Hasta que cada fuente esté conectada, sus indicadores se siguen tecleando en la captura (Roberto: «de momento»). Cuando ya no quede ninguno manual, se eliminan la captura, su contraseña y la mezcla. En ese momento hay que decidir si el tablero necesita login.
