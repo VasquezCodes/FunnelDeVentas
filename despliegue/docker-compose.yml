@@ -1,0 +1,60 @@
+# Proyecto "funnel" en /docker/funnel del VPS (y su gemelo /docker/funnel-pruebas). Secretos en .env (ver README).
+# La imagen de la app la carga publicar.sh; este archivo no la construye.
+# Sin "name": el proyecto se llama como la carpeta. De ese nombre (${COMPOSE_PROJECT_NAME}) salen la imagen,
+# los contenedores, el volumen y la dirección, así producción y pruebas no se pisan.
+
+services:
+  app:
+    image: ${COMPOSE_PROJECT_NAME}-bf:actual
+    restart: unless-stopped
+    environment:
+      # Sin contraseña de captura el Compose no arranca: un .env incompleto nunca deja la captura abierta.
+      CLAVE_CAPTURA: ${CLAVE_CAPTURA:?falta CLAVE_CAPTURA en .env}
+      # Microsoft Graph: lectura del Excel del plan en SharePoint.
+      AZURE_TENANT_ID: ${AZURE_TENANT_ID:?falta AZURE_TENANT_ID en .env}
+      AZURE_CLIENT_ID: ${AZURE_CLIENT_ID:?falta AZURE_CLIENT_ID en .env}
+      AZURE_CLIENT_SECRET: ${AZURE_CLIENT_SECRET:?falta AZURE_CLIENT_SECRET en .env}
+      SHAREPOINT_PLAN_URL: ${SHAREPOINT_PLAN_URL:?falta SHAREPOINT_PLAN_URL en .env}
+      # Al arrancar, la app aplica las migraciones pendientes. Si fallan no queda sana y publicar.sh vuelve atrás.
+      DATABASE_URL: postgresql://funnel:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}@postgres:5432/funnel
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    labels:
+      - traefik.enable=true
+      # HOST va en el .env (funnel.srv1802494.hstgr.cloud). Sin él, la dirección es el nombre de la carpeta.
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.rule=Host(`${HOST:-${COMPOSE_PROJECT_NAME}.srv1802494.hstgr.cloud}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.entrypoints=websecure
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.tls.certresolver=letsencrypt
+      - traefik.http.services.${COMPOSE_PROJECT_NAME}.loadbalancer.server.port=3000
+
+  # Sin puerto publicado: solo la ve la app, por la red interna del Compose.
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: funnel
+      POSTGRES_USER: funnel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}
+    volumes:
+      - datos:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "funnel", "-d", "funnel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  datos:
