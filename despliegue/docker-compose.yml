@@ -19,6 +19,10 @@ services:
       GHL_TOKEN: ${GHL_TOKEN:?falta GHL_TOKEN en .env}
       GHL_LOCATION_ID: ${GHL_LOCATION_ID:?falta GHL_LOCATION_ID en .env}
       SYNC_SECRETO: ${SYNC_SECRETO:?falta SYNC_SECRETO en .env}
+      # Meta Ads (solo lectura) y la hoja de Google Ads compartida por enlace: POST /api/sync-publicidad.
+      META_TOKEN: ${META_TOKEN:?falta META_TOKEN en .env}
+      META_AD_ACCOUNT_ID: ${META_AD_ACCOUNT_ID:?falta META_AD_ACCOUNT_ID en .env}
+      GOOGLE_SHEET_ID: ${GOOGLE_SHEET_ID:?falta GOOGLE_SHEET_ID en .env}
       # Al arrancar, la app aplica las migraciones pendientes. Si fallan no queda sana y publicar.sh vuelve atrás.
       DATABASE_URL: postgresql://funnel:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}@postgres:5432/funnel
     depends_on:

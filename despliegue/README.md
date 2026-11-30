@@ -22,6 +22,9 @@ SHAREPOINT_PLAN_URL=…
 GHL_TOKEN=<Private Integration Token, solo lectura>
 GHL_LOCATION_ID=yu6cN2PzSnUaK1Cv96ik
 SYNC_SECRETO=<aleatorio: openssl rand -hex 24>
+META_TOKEN=<token de Meta, permiso ads_read>
+META_AD_ACCOUNT_ID=act_1007933824293119
+GOOGLE_SHEET_ID=<id de «BF Dashboard – Google Ads (script)», compartida por enlace>
 ```
 
 Si falta alguna, el Compose no arranca y dice cuál.
@@ -51,10 +54,14 @@ Restaurar una copia (borra lo que haya en la base):
 docker compose exec -T postgres pg_restore -U funnel -d funnel --clean --if-exists < copias/funnel-AAAA-MM-DD.dump
 ```
 
-## Sincronización con HighLevel
+## Sincronizaciones (HighLevel y publicidad)
 
-Cada 10 minutos, en el crontab de root (una línea por entorno):
+Cada 10 minutos, en el crontab de root, una línea por fuente y entorno. El `</dev/null` evita que `exec` se coma
+la entrada del cron:
 
 ```
-*/10 * * * * cd /docker/funnel && docker compose exec -T app sh -c 'wget -qO- --post-data= --header="Authorization: Bearer $SYNC_SECRETO" http://127.0.0.1:3000/api/sync-ghl' >> /var/log/funnel-sync.log 2>&1
+*/10 * * * * cd /docker/funnel && docker compose exec -T app sh -c 'wget -qO- --post-data= --header="Authorization: Bearer $SYNC_SECRETO" http://127.0.0.1:3000/api/sync-ghl; echo' </dev/null >> /var/log/funnel-sync.log 2>&1
+*/10 * * * * cd /docker/funnel && docker compose exec -T app sh -c 'wget -qO- --post-data= --header="Authorization: Bearer $SYNC_SECRETO" http://127.0.0.1:3000/api/sync-publicidad; echo' </dev/null >> /var/log/funnel-publicidad.log 2>&1
 ```
+
+En pruebas, lo mismo con `/docker/funnel-pruebas` y los logs `funnel-pruebas-*.log`.
