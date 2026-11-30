@@ -40,9 +40,9 @@ describe('quincenas en Postgres', () => {
 })
 
 describe('mezcla con el CRM', () => {
-  it('para discoveries manda el CRM; lo demás, lo tecleado', async () => {
+  it('en lo suyo manda el CRM; en lo demás, lo tecleado aunque el CRM traiga algo', async () => {
     await guardarQuincenas({ '2026-11-Q1': { discoveries: 99, 'publicidad-inversion': 1200 } })
-    await sql()`insert into quincenas_crm (id, valores) values ('2026-11-Q1', ${sql().json({ discoveries: 12, llamadas: 40 })})`
+    await sql()`insert into quincenas_crm (id, valores) values ('2026-11-Q1', ${sql().json({ discoveries: 12, 'publicidad-inversion': 5 })})`
     expect(await leerQuincenas()).toEqual({ '2026-11-Q1': { discoveries: 12, 'publicidad-inversion': 1200 } })
   })
 })

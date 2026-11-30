@@ -104,16 +104,16 @@ describe('TOTALES_CALCULADOS', () => {
 })
 
 describe('totalesCalculadosEn', () => {
-  it('Llamadas, el ingreso total y el gasto de captación se calculan en todos los libros', () => {
+  it('el ingreso total y el gasto de captación se calculan en todos los libros', () => {
     for (const ids of [CON_DESGLOSE, SIN_DESGLOSE]) {
       expect([...totalesCalculadosEn(ids)]).toEqual(
-        expect.arrayContaining(['llamadas', 'ingreso-total', 'captacion-total']),
+        expect.arrayContaining(['ingreso-total', 'captacion-total']),
       )
     }
   })
 
   it('un total sin ninguno de sus sumandos en el libro no se calcula', () => {
-    expect(totalesCalculadosEn(['ingreso-otros']).has('llamadas')).toBe(false)
+    expect(totalesCalculadosEn(['ingreso-otros']).has('captacion-total')).toBe(false)
   })
 
   it('lo que viene de HighLevel nunca se calcula', () => {
@@ -123,8 +123,8 @@ describe('totalesCalculadosEn', () => {
 
 describe('idsCapturables', () => {
   it('deja fuera los totales del plan y conserva el resto, en su orden', () => {
-    const ids = ['llamadas', 'llamadas.publicidad', 'ingreso-total', 'ingreso-otros']
-    expect([...idsCapturables(ids)]).toEqual(['llamadas.publicidad', 'ingreso-otros'])
+    const ids = ['publicidad-inversion', 'ingreso-total', 'ingreso-otros']
+    expect([...idsCapturables(ids)]).toEqual(['publicidad-inversion', 'ingreso-otros'])
   })
 
   it('lo que viene de HighLevel no se teclea', () => {

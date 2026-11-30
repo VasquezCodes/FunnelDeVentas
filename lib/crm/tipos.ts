@@ -33,7 +33,6 @@ export interface Oportunidad {
  * resto (ver ghl.ts), así que una regla que lea otro campo tiene que añadirlo aquí.
  */
 export const CAMPO = {
-  llamada: 'e6eBJUkL6dyWxo6jxw70',
   discovery: 'E8TbhQxVUbihOhdbZdXz',
   propuesta: 'Xg4R9m08DdbXRZz4tEvT',
   firma: 'B5ltPYXTWJwmWGeqAKzR',

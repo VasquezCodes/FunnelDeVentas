@@ -109,6 +109,27 @@ describe('reglas ajustadas con las cifras de control', () => {
     expect(q['2026-11-Q1'].propuestas).toBe(1)
   })
 
+  it('llamadas: cada oportunidad de 2, el día que se creó, aunque tenga fecha de llamada inicial', () => {
+    const q = contar([op({ createdAt: '2026-10-20T00:00:00Z', customFields: [{ id: 'e6eBJUkL6dyWxo6jxw70', fieldValueDate: ms('2026-11-03T00:00:00Z') }] })])
+    expect(q['2026-10-Q2'].llamadas).toBe(1)
+    expect(q['2026-11-Q1'].llamadas).toBe(0)
+  })
+
+  it('un downsell cuenta como llamada aunque no como discovery', () => {
+    const q = contar([op({ name: '[DS] Y', createdAt: '2026-11-03T00:00:00Z', customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms('2026-11-04T10:00:00Z') }] })])
+    expect(q['2026-11-Q1'].llamadas).toBe(1)
+    expect(q['2026-11-Q1']['llamadas.publicidad']).toBe(1)
+    expect(q['2026-11-Q1'].discoveries).toBe(0)
+  })
+
+  it('una oportunidad en «Lead magnet» no es una llamada', () => {
+    const q = contar([
+      op({ pipelineStageId: '30ab3cd8-a569-444f-8c28-afecba718556', createdAt: '2026-11-03T00:00:00Z' }),
+      op({ createdAt: '2026-11-03T00:00:00Z' }),
+    ])
+    expect(q['2026-11-Q1'].llamadas).toBe(1)
+  })
+
   it('en 1.1 el canal es siempre prospección, diga lo que diga la fuente', () => {
     const q = contar([], {
       p11: [op({ pipelineId: 'W3gMBpNxsCvJV5j38EsX', pipelineStageId: '17f48f28-455d-4879-9913-623984287c57', createdAt: '2026-11-02T00:00:00Z', source: 'Facebook ads' })],

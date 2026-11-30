@@ -11,6 +11,7 @@ import type { ValoresPorQuincena } from '@/lib/reales/mes'
 import { CANALES } from '@/lib/tipos'
 const ETAPA_DISCOVERY = 'd5395feb-c5e2-4dbc-a64c-d007c0ab1fbd'
 const ETAPA_NO_SHOW = 'b0704ad7-957b-4e87-ac7f-cc096b3aa40e'
+const ETAPA_LEAD_MAGNET = '30ab3cd8-a569-444f-8c28-afecba718556'
 /** Etapas de «1.1 Prospección en frío» que cuentan como reacción: Llamada agendada y Seguimiento corto plazo. */
 const ETAPAS_REACCION_11 = new Set(['17f48f28-455d-4879-9913-623984287c57', 'bba87265-b9ae-4571-922d-4f9de9145149'])
 
@@ -26,12 +27,9 @@ export const IDS_DEL_EMBUDO: readonly string[] = [
 
 /**
  * Los ids que cuadran con las cifras de control a ±2 (scripts/validar-crm.mts): los manda el CRM, así que ni se
- * teclean ni se recalculan (su total incluye lo no atribuido a un canal). Llamadas no cuadra y sigue manual.
+ * teclean ni se recalculan (su total incluye lo no atribuido a un canal). Hoy son todos los del embudo.
  */
-export const INDICADORES_CRM: ReadonlySet<string> = new Set([
-  ...['eleads', 'discoveries', 'propuestas', 'ventas'].flatMap((e) => [e, ...CANALES.map((c) => `${e}.${c}`)]),
-  'ventas-arco',
-])
+export const INDICADORES_CRM: ReadonlySet<string> = new Set(IDS_DEL_EMBUDO)
 
 const fechaDe = (campos: CampoPersonalizado[] | undefined, id: string) => campos?.find((c) => c.id === id)?.fieldValueDate
 
@@ -51,7 +49,9 @@ function esDiscovery(o: Oportunidad): boolean {
 function eventosDeVenta(o: Oportunidad): [Etapa, number][] {
   const eventos: [Etapa, number][] = []
   const creada = Date.parse(o.createdAt)
-  eventos.push(['llamadas', fechaDe(o.customFields, CAMPO.llamada) ?? creada])
+  // Como el artefacto: toda oportunidad de «2. Proceso de venta» es una llamada, el día que se creó,
+  // salvo las que están en «Lead magnet», que solo descargaron algo.
+  if (o.pipelineStageId !== ETAPA_LEAD_MAGNET) eventos.push(['llamadas', creada])
   if (esDiscovery(o)) {
     const ultimoCambio = o.lastStageChangeAt ? Date.parse(o.lastStageChangeAt) : undefined
     eventos.push(['discoveries', fechaDe(o.customFields, CAMPO.discovery) ?? ultimoCambio ?? creada])
@@ -83,7 +83,8 @@ export function contarEmbudo(entrada: Embudo, hoy: string): ValoresPorQuincena {
   }
 
   const registrar = (o: Oportunidad, eventos: [Etapa, number][], canalFijo?: CanalCrm) => {
-    if (esDownsell(o)) return
+    // Un downsell es una llamada más, pero no cuenta como discovery, propuesta ni venta.
+    if (esDownsell(o)) eventos = eventos.filter(([etapa]) => etapa === 'llamadas')
     // En «1.1 Prospección en frío» el pipeline ya dice el canal; como en el artefacto, manda sobre la fuente.
     const canal = canalFijo ?? canalDe(o, buscarPrimera)
     if (canal === 'excluir') return
