@@ -16,7 +16,7 @@ Hoy los reales del tablero se teclean a mano cada quincena en `/captura`. Se qui
 ## Fuera de alcance
 
 - Inversión, impresiones y clics (Meta y Google Ads): siguen siendo manuales. Se conectarán en otro proyecto.
-- Ingresos (`ingreso-*`) y `ventas-arco`: siguen siendo manuales. Para ventas e ingresos manda facturación, y el CRM no cuadra mes a mes.
+- Ingresos (`ingreso-*`): siguen siendo manuales en este proyecto. Para ingresos manda facturación; **el siguiente proyecto los leerá de Odoo** (como ya hace `plan-negocio` por la red `odoo-lectura` de la VPS).
 - Insumos de los demás canales (contactos, reactivaciones, visitas, envíos y aperturas): siguen siendo manuales.
 - Webhooks: no hacen falta (ver Enfoques).
 - Escribir en el CRM: la integración es de solo lectura.
