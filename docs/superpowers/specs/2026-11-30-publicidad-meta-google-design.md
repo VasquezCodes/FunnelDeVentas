@@ -140,3 +140,16 @@ Un indicador entra en `INDICADORES_PUBLICIDAD` solo si cuadra. Lo que no cuadre 
 
 - Pilar comparte la hoja por enlace (sin eso, la sincronización en la VPS falla y lo dice).
 - Rotar el token de Meta pegado en el chat (Roberto).
+
+## Resultado de la validación (30/11/2026)
+
+`scripts/validar-publicidad.mts`, enero–octubre de 2026, contra `pub[]` del artefacto:
+
+- Gasto de Meta en USD: exacto los diez meses.
+- Impresiones y clics (Meta `inline_link_clicks` + clics de la hoja): exactos los diez meses.
+- Inversión en euros: entre −0,02 % y +0,20 %; la diferencia es convertir día a día frente a la media del mes.
+
+Los tres indicadores pasan a `INDICADORES_PUBLICIDAD` y dejan de teclearse.
+
+La hoja ya era legible por enlace («cualquiera con el enlace»): la primera comprobación pidió la pestaña por defecto
+(«Hoja 1», vacía) en vez de `datos`.
