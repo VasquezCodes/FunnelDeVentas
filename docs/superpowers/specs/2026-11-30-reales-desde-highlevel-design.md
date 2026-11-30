@@ -139,3 +139,13 @@ Comprobado ya, el 30/11/2026: aplicando solo «Fecha Discovery call» sin downse
 ## Decisión posterior (30/11/2026)
 
 La captura manual es **temporal**. Todos los datos acabarán viniendo de sus fuentes: HighLevel ahora; después Meta, Google y la facturación de Odoo. Hasta que cada fuente esté conectada, sus indicadores se siguen tecleando en la captura (Roberto: «de momento»). Cuando ya no quede ninguno manual, se eliminan la captura, su contraseña y la mezcla. En ese momento hay que decidir si el tablero necesita login.
+
+## Resultado de la validación (30/11/2026)
+
+`scripts/validar-crm.mts` contra las cifras de control, de enero a octubre de 2026, a ±2:
+
+- **Cuadran en el total y en los siete canales:** engaged, discoveries, propuestas y ventas (FLECHA + ARCO). Las manda el CRM.
+- **Reglas ajustadas para cuadrar:**
+  - en «1.1 Prospección en frío» el canal es siempre Prospección;
+  - una propuesta solo cuenta si la oportunidad tuvo discovery (el artefacto cuenta aparte las «propuestas directas»).
+- **No cuadra: llamadas.** Ni con «Fecha Llamada inicial» ni con la fecha de creación: hay meses con 15 de diferencia en el total y el reparto entre Publicidad y Newsletter/BBDD es distinto. Sigue manual hasta conocer la regla del artefacto.
