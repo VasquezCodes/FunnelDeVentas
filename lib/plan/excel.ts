@@ -24,6 +24,7 @@
 import * as XLSX from 'xlsx'
 
 import type { Indicador, Meta, Periodo, TasaDelPlan } from '@/lib/tipos'
+import type { MesDelPlan } from '@/lib/plan/calculo'
 import { construirPeriodoMes } from '@/lib/periodos'
 import { CATALOGO, type EntradaCatalogo } from '@/lib/plan/catalogo'
 import { construirTasas } from '@/lib/plan/tasas'
@@ -62,7 +63,7 @@ export interface PlanLeido {
  * Serial de Excel → año y mes, sin pasar por la zona horaria local.
  * 25569 son los días entre 1899-12-30 (época de Excel) y 1970-01-01.
  */
-function anioMesDeSerial(serial: number): { anio: number; mes: number } | null {
+export function anioMesDeSerial(serial: number): { anio: number; mes: number } | null {
   if (!Number.isFinite(serial) || serial <= 0) return null
   const fecha = new Date(Math.round((serial - 25569) * 86_400_000))
   if (Number.isNaN(fecha.getTime())) return null
@@ -121,7 +122,20 @@ function construirIndices(): {
   return { porClave, porEtiqueta }
 }
 
-export function leerPlan(contenido: ArrayBuffer): PlanLeido {
+/** Una hoja con la forma de «Plan de Ventas»: una fila por dato, un valor por mes. */
+export interface HojaDelPlan {
+  meses: MesDelPlan[]
+  filas: Array<{ clave?: string; etiqueta: string; valores: Array<number | null> }>
+}
+
+/** Lo que se saca de un libro, sin interpretar: se puede guardar en caché. */
+export interface LibroLeido {
+  hoja: HojaDelPlan
+  /** Los nombres definidos que apuntan a un número (hoja «Variables»). */
+  nombres: Record<string, number>
+}
+
+export function leerLibro(contenido: ArrayBuffer): LibroLeido {
   const libro = XLSX.read(contenido, {
     type: 'array',
     // Solo se necesitan estas dos hojas: leer las 17 (una con 32 000 filas
@@ -153,18 +167,38 @@ export function leerPlan(contenido: ArrayBuffer): PlanLeido {
     throw new Error(`La hoja «${HOJA}» no tiene filas de datos.`)
   }
 
-  // ── Meses ─────────────────────────────────────────────────────────────
   const cabecera = filas[0] ?? []
-  const periodos: Periodo[] = []
-  const columnaDePeriodo: number[] = []
-
+  const meses: MesDelPlan[] = []
+  const columnas: number[] = []
   for (let col = PRIMERA_COL_MES; col < cabecera.length; col++) {
     const mes = mesDeCabecera(cabecera[col])
     if (!mes) continue
-    periodos.push(construirPeriodoMes(mes.anio, mes.mes))
-    columnaDePeriodo.push(col)
+    meses.push(mes)
+    columnas.push(col)
   }
 
+  return {
+    hoja: {
+      meses,
+      filas: filas.slice(PRIMERA_FILA_DATOS).map((fila) => ({
+        clave: texto(fila[COL_CLAVE]) || undefined,
+        etiqueta: texto(fila[COL_ETIQUETA]),
+        valores: columnas.map((col) => numeroDe(fila[col])),
+      })),
+    },
+    nombres: Object.fromEntries(valoresDeNombres(libro)),
+  }
+}
+
+/**
+ * De filas a plan: qué indicador del catálogo es cada fila y qué metas trae.
+ *
+ * Admite varias hojas y la primera manda: pone los meses, y un indicador que
+ * ya trajo una hoja no se vuelve a tomar de las siguientes. Así el plan
+ * calculado se completa con las filas que solo tiene el libro.
+ */
+export function planDesdeHojas(hojas: HojaDelPlan[], variables: ReadonlyMap<string, number>): PlanLeido {
+  const periodos = (hojas[0]?.meses ?? []).map(({ anio, mes }) => construirPeriodoMes(anio, mes))
   if (periodos.length === 0) {
     throw new Error(
       `No se reconoció ninguna columna de mes en la cabecera de «${HOJA}». ` +
@@ -172,31 +206,30 @@ export function leerPlan(contenido: ArrayBuffer): PlanLeido {
     )
   }
 
-  // ── Filas ─────────────────────────────────────────────────────────────
   const { porClave, porEtiqueta } = construirIndices()
   const metas: Meta[] = []
   const encontrados = new Map<string, Indicador>()
 
-  for (let f = PRIMERA_FILA_DATOS; f < filas.length; f++) {
-    const fila = filas[f] ?? []
-    const clave = texto(fila[COL_CLAVE])
-    const etiqueta = texto(fila[COL_ETIQUETA])
+  for (const hoja of hojas) {
+    const columna = periodos.map((p) => hoja.meses.findIndex((m) => m.anio === p.anio && m.mes === p.mes))
 
-    const entrada = (clave && porClave.get(clave)) || (etiqueta && porEtiqueta.get(etiqueta))
-    if (!entrada) continue
+    for (const { clave, etiqueta, valores } of hoja.filas) {
+      const entrada = (clave && porClave.get(clave)) || (etiqueta && porEtiqueta.get(etiqueta))
+      if (!entrada) continue
 
-    // Una fila del catálogo aparece una sola vez. Si el Excel la repitiera,
-    // gana la primera: sumarlas duplicaría el plan en silencio.
-    if (encontrados.has(entrada.indicador.id)) continue
-    encontrados.set(entrada.indicador.id, entrada.indicador)
+      // Una fila del catálogo aparece una sola vez. Si se repitiera, gana la
+      // primera: sumarlas duplicaría el plan en silencio.
+      if (encontrados.has(entrada.indicador.id)) continue
+      encontrados.set(entrada.indicador.id, entrada.indicador)
 
-    periodos.forEach((periodo, i) => {
-      const valor = numeroDe(fila[columnaDePeriodo[i]])
-      // Celda vacía ⇒ no hay meta ⇒ el motor lo tratará como 'sin-dato'.
-      // Escribir un 0 aquí afirmaría que el plan pedía cero, que no es lo mismo.
-      if (valor === null) return
-      metas.push({ periodoId: periodo.id, indicadorId: entrada.indicador.id, valor })
-    })
+      periodos.forEach((periodo, i) => {
+        const valor = valores[columna[i]] ?? null
+        // Celda vacía ⇒ no hay meta ⇒ el motor lo tratará como 'sin-dato'.
+        // Escribir un 0 aquí afirmaría que el plan pedía cero, que no es lo mismo.
+        if (valor === null) return
+        metas.push({ periodoId: periodo.id, indicadorId: entrada.indicador.id, valor })
+      })
+    }
   }
 
   // ── Incidencias ───────────────────────────────────────────────────────
@@ -214,9 +247,18 @@ export function leerPlan(contenido: ArrayBuffer): PlanLeido {
   // Una tasa perdida no tumba nada: su fila enseña la real sin plan al lado.
   // Solo quedan las que unen dos filas del libro: la cualificación canal a
   // canal no existe en un libro que no reparte Discoveries.
-  const construidas = construirTasas(valoresDeNombres(libro))
+  const construidas = construirTasas(variables)
   const tasas = construidas.tasas.filter((t) => encontrados.has(t.desde) && encontrados.has(t.hacia))
   for (const nombre of construidas.faltan) incidencias.push(`${HOJA_VARIABLES} · ${nombre}`)
 
   return { periodos, metas, indicadores, tasas, incidencias }
+}
+
+/** El plan tal como lo trae el libro, con las cifras que Excel dejó calculadas. */
+export function planDelLibro({ hoja, nombres }: LibroLeido): PlanLeido {
+  return planDesdeHojas([hoja], new Map(Object.entries(nombres)))
+}
+
+export function leerPlan(contenido: ArrayBuffer): PlanLeido {
+  return planDelLibro(leerLibro(contenido))
 }

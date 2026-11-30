@@ -22,3 +22,15 @@ export function claveValida(recibida: string, esperada: string | undefined): boo
   if (!esperada) return false
   return timingSafeEqual(resumir(recibida), resumir(esperada))
 }
+
+const ESPERA_CLAVE_INCORRECTA_MS = 1500
+
+/**
+ * La puerta de todo lo que se guarda desde la pantalla. Si la contraseña
+ * falla, espera antes de responder: probar a ciegas deja de salir a cuenta.
+ */
+export async function claveDeCapturaCorrecta(recibida: unknown): Promise<boolean> {
+  if (claveValida(String(recibida ?? ''), process.env.CLAVE_CAPTURA)) return true
+  await new Promise((resolver) => setTimeout(resolver, ESPERA_CLAVE_INCORRECTA_MS))
+  return false
+}

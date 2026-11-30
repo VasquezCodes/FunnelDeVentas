@@ -4,7 +4,9 @@
  * Implementa el mismo contrato `FuenteDatos` que la fuente de ejemplo, así
  * que el tablero no sabe —ni tiene por qué saber— de dónde salen las cifras.
  *
- * El plan es real y viene de SharePoint. Los reales salen de Postgres
+ * El plan viene del libro de SharePoint hasta que se guarda uno en /plan;
+ * desde entonces se calcula aquí (`lib/plan/propio.ts`) y del libro solo
+ * quedan los gastos de captación. Los reales salen de Postgres
  * (`lib/reales/almacen.ts`), quincena a quincena; el mes se calcula con la
  * regla de `lib/reales/mes.ts`.
  */
@@ -18,7 +20,9 @@ import type { FuenteDatos, Indicador, Meta, Periodo, Real, TasaDelPlan } from '@
 import { compararPeriodos } from '@/lib/periodos'
 import { cachearLecturaDelPlan, descargarLibro } from '@/lib/plan/graph'
 import { enlaceDelPlan } from '@/lib/plan/enlace'
-import { leerPlan, type PlanLeido } from '@/lib/plan/excel'
+import { leerLibro, planDelLibro, type PlanLeido } from '@/lib/plan/excel'
+import { leerEntradasGuardadas } from '@/lib/plan/entradas-guardadas'
+import { planPropio } from '@/lib/plan/propio'
 import { conQuincenas } from '@/lib/plan/quincenas'
 import { estadoDeQuincenas } from '@/lib/reales/almacen'
 import { completarQuincenas } from '@/lib/captura/totales'
@@ -32,9 +36,14 @@ interface PlanEnCache extends PlanLeido {
   leidoEn: string
 }
 
-const leerDelOrigen = async (url: string): Promise<PlanEnCache> => {
+type EntradasGuardadas = Awaited<ReturnType<typeof leerEntradasGuardadas>>
+
+const leerDelOrigen = async (url: string, guardadas: EntradasGuardadas): Promise<PlanEnCache> => {
   const { contenido, nombre, modificadoEn } = await descargarLibro(url)
-  const leido = leerPlan(contenido)
+  const libro = leerLibro(contenido)
+  // Con un plan guardado en /plan, las cifras se calculan aquí y del libro
+  // solo quedan los gastos de captación. Sin él, el plan es el del libro.
+  const leido = guardadas ? planPropio(guardadas.entradas, libro.hoja) : planDelLibro(libro)
 
   // El Excel es mensual. Las quincenas se derivan partiendo la meta por la
   // mitad; el porqué y sus límites están en `lib/plan/quincenas.ts`.
@@ -52,8 +61,8 @@ const leerDelOrigen = async (url: string): Promise<PlanEnCache> => {
 
   return {
     ...plan,
-    libro: nombre,
-    modificadoEn,
+    libro: guardadas ? `Plan propio (gastos de captación de ${nombre})` : nombre,
+    modificadoEn: guardadas?.en ?? modificadoEn,
     // Sella cuándo se leyó. Al venir de dentro de la caché, esta marca dice
     // la edad real del dato y no el instante del render.
     leidoEn: new Date().toISOString(),
@@ -74,9 +83,12 @@ const leerDelOrigen = async (url: string): Promise<PlanEnCache> => {
 // momento, sin esperar la media hora. El prefijo cambia cuando cambia la
 // forma de lo guardado, para no servir un plan con la forma de antes.
 const obtenerPlan = cache(async (): Promise<PlanEnCache> => {
-  const { url, version } = await enlaceDelPlan()
-  const huella = createHash('sha256').update(`${url}|${version}`).digest('hex').slice(0, 24)
-  return cachearLecturaDelPlan(`plan-de-ventas-tasas-previas-y-multiplicadores:${huella}`, () => leerDelOrigen(url))()
+  const [{ url, version }, guardadas] = await Promise.all([enlaceDelPlan(), leerEntradasGuardadas()])
+  // Guardar el plan en /plan cambia la huella: el tablero lo ve al recargar.
+  const huella = createHash('sha256').update(`${url}|${version}|${guardadas?.en ?? ''}`).digest('hex').slice(0, 24)
+  return cachearLecturaDelPlan(`plan-de-ventas-tasas-previas-y-multiplicadores:${huella}`, () =>
+    leerDelOrigen(url, guardadas),
+  )()
 })
 
 /**

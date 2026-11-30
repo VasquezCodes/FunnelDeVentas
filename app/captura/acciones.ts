@@ -23,7 +23,7 @@ import { leerPlan } from '@/lib/plan/excel'
 import { descargarLibro } from '@/lib/plan/graph'
 import { limpiarEnlace } from '@/lib/plan/enlace-valido'
 import { guardarEnlace, guardarQuincenas } from '@/lib/reales/almacen'
-import { claveValida } from '@/lib/reales/clave'
+import { claveDeCapturaCorrecta } from '@/lib/reales/clave'
 import { idsDeQuincenas } from '@/lib/reales/mes'
 import { idsCapturables } from '@/lib/plan/sumas'
 import { PATRON_MES, limpiarValores } from '@/lib/reales/validar'
@@ -32,16 +32,13 @@ export type ResultadoGuardado =
   | { ok: true }
   | { ok: false; motivo: 'clave' | 'datos' | 'servidor'; mensaje: string }
 
-const ESPERA_CLAVE_INCORRECTA_MS = 1500
-
 export async function guardarMes(entrada: {
   mesId: string
   q1: Record<string, number>
   q2: Record<string, number>
   clave: string
 }): Promise<ResultadoGuardado> {
-  if (!claveValida(String(entrada?.clave ?? ''), process.env.CLAVE_CAPTURA)) {
-    await new Promise((resolver) => setTimeout(resolver, ESPERA_CLAVE_INCORRECTA_MS))
+  if (!(await claveDeCapturaCorrecta(entrada?.clave))) {
     return { ok: false, motivo: 'clave', mensaje: 'Contraseña incorrecta.' }
   }
 
@@ -104,8 +101,7 @@ export type ResultadoCambioPlan =
  * Excel en el acto.
  */
 export async function cambiarPlan(entrada: { url: string; clave: string }): Promise<ResultadoCambioPlan> {
-  if (!claveValida(String(entrada?.clave ?? ''), process.env.CLAVE_CAPTURA)) {
-    await new Promise((resolver) => setTimeout(resolver, ESPERA_CLAVE_INCORRECTA_MS))
+  if (!(await claveDeCapturaCorrecta(entrada?.clave))) {
     return { ok: false, motivo: 'clave', mensaje: 'Contraseña incorrecta.' }
   }
 
