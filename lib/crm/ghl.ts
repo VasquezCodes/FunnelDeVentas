@@ -46,12 +46,12 @@ const CAMPOS_USADOS: ReadonlySet<string> = new Set(Object.values(CAMPO))
 function recortar(o: Oportunidad): Oportunidad {
   return {
     id: o.id,
-    name: o.name,
+    name: o.name ?? '', // el CRM no siempre lo trae y las reglas lo leen como texto
     pipelineId: o.pipelineId,
     pipelineStageId: o.pipelineStageId,
     status: o.status,
     source: o.source,
-    createdAt: o.createdAt,
+    createdAt: o.createdAt ?? '', // sin fecha no cuenta: Date.parse('') es NaN
     lastStageChangeAt: o.lastStageChangeAt,
     contactId: o.contactId,
     contact: o.contact ? { tags: o.contact.tags } : o.contact,

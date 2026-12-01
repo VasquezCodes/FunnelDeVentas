@@ -12,7 +12,7 @@ export function exigir(nombre: string, para: string): string {
 const INTENTOS = 5
 
 /**
- * Repite los 429 y 5xx con espera creciente (1 s, 2 s, 4 s…). Devuelve la
+ * Repite los cortes de red, los 429 y los 5xx con espera creciente (1 s, 2 s, 4 s…). Devuelve la
  * última respuesta: la buena, una que no merece reintento o la del último
  * intento; decidir qué error dar es cosa de quien llama.
  */
@@ -21,9 +21,13 @@ export async function pedirConReintentos(
   esperar: (ms: number) => Promise<void>,
 ): Promise<Response> {
   for (let intento = 1; ; intento++) {
-    const respuesta = await pedir()
-    const reintentable = respuesta.status === 429 || respuesta.status >= 500
-    if (respuesta.ok || !reintentable || intento === INTENTOS) return respuesta
+    // Un corte de red se reintenta como un 5xx; en el último intento se lanza tal cual.
+    const respuesta = await pedir().catch((error: unknown) => {
+      if (intento === INTENTOS) throw error
+      return null
+    })
+    const reintentable = !respuesta || respuesta.status === 429 || respuesta.status >= 500
+    if (respuesta && (respuesta.ok || !reintentable || intento === INTENTOS)) return respuesta
     await esperar(1000 * 2 ** (intento - 1))
   }
 }

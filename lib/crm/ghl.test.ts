@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { contarEmbudo } from '@/lib/crm/embudo'
 import { leerPipeline } from '@/lib/crm/ghl'
 
 const sinEspera = async () => {}
@@ -64,5 +65,22 @@ describe('leerPipeline', () => {
     const fetchFalso = async () => (llamadas++, respuesta(401))
     await expect(leerPipeline('P', { fetch: fetchFalso as typeof fetch, esperar: sinEspera })).rejects.toThrow(/401/)
     expect(llamadas).toBe(1)
+  })
+
+  it('reintenta un corte de red y devuelve los datos', async () => {
+    let llamadas = 0
+    const fetchFalso = async () => {
+      if (++llamadas === 1) throw new TypeError('fetch failed')
+      return respuesta(200, pagina(2))
+    }
+    expect(await leerPipeline('P', { fetch: fetchFalso as typeof fetch, esperar: sinEspera })).toHaveLength(2)
+    expect(llamadas).toBe(2)
+  })
+
+  it('una oportunidad sin nombre ni fecha de creación no tumba el conteo', async () => {
+    const incompleta = { id: 'o1', pipelineId: 'P', pipelineStageId: 'e', status: 'open', contactId: 'c1' }
+    const fetchFalso = async () => respuesta(200, { opportunities: [incompleta], meta: {} })
+    const ops = await leerPipeline('P', { fetch: fetchFalso as typeof fetch, esperar: sinEspera })
+    expect(() => contarEmbudo({ p11: ops, p12: ops, p2: ops }, '2026-11-30')).not.toThrow()
   })
 })
