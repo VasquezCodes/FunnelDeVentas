@@ -19,6 +19,7 @@
  */
 
 import type { Meta, Periodo, Real } from '@/lib/tipos'
+import { INDICADORES_DEL_PLAN } from '@/lib/plan/catalogo'
 
 /** Id de quincena ('2026-09-Q1') → id de indicador → valor real. */
 export type ValoresPorQuincena = Record<string, Record<string, number>>
@@ -113,6 +114,16 @@ export function realesDelPeriodo(periodo: Periodo, quincenas: ValoresPorQuincena
  * Las metas de un mes, ajustadas a lo que ya pasó: en un indicador con una
  * sola quincena capturada, la meta es la de esa quincena.
  */
+/**
+ * Los ingresos no se prorratean: las mensualidades se facturan a primeros, y
+ * prorrateados saldrían muy por encima del plan el día 1 y por debajo el 15.
+ * Se comparan siempre con la meta entera del periodo.
+ */
+const INGRESOS: ReadonlySet<string> = new Set(
+  INDICADORES_DEL_PLAN.filter((i) => i.grupo === 'dinero' && i.unidad === 'moneda').map((i) => i.id),
+)
+export const seProrratea = (indicadorId: string) => !INGRESOS.has(indicadorId)
+
 export function metasDelMes(
   mesId: string,
   metasMes: readonly Meta[],
@@ -130,6 +141,7 @@ export function metasDelMes(
   const enCurso = f1 < 1 || f2 < 1
 
   return metasMes.map((m) => {
+    if (enCurso && !seProrratea(m.indicadorId)) return m
     const hayQ1 = valorDe(quincenas[idQ1], m.indicadorId) !== null
     const hayQ2 = valorDe(quincenas[idQ2], m.indicadorId) !== null
     let meta: number | null

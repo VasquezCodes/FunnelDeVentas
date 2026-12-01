@@ -104,6 +104,17 @@ describe('metasDelMes', () => {
     ])
   })
 
+  it('los ingresos se comparan con el mes entero aunque vaya a medias: se facturan a primeros', () => {
+    const metas = [meta('2026-12', 'ingreso-total', 190000), meta('2026-12', 'eleads', 150)]
+    const q1 = [meta('2026-12-Q1', 'ingreso-total', 95000), meta('2026-12-Q1', 'eleads', 75)]
+    const q2 = [meta('2026-12-Q2', 'ingreso-total', 95000), meta('2026-12-Q2', 'eleads', 75)]
+    const q: ValoresPorQuincena = { '2026-12-Q1': { 'ingreso-total': 9676, eleads: 3 } }
+    expect(metasDelMes('2026-12', metas, q1, q2, q, '2026-12-01')).toEqual([
+      meta('2026-12', 'ingreso-total', 190000),
+      meta('2026-12', 'eleads', 5),
+    ])
+  })
+
   it('mes completo o sin datos: la meta del mes entero', () => {
     const completo: ValoresPorQuincena = {
       '2026-09-Q1': { eleads: 50 },

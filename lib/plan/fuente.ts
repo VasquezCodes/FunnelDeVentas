@@ -27,7 +27,7 @@ import { conQuincenas } from '@/lib/plan/quincenas'
 import { estadoDeQuincenas } from '@/lib/reales/almacen'
 import { completarQuincenas } from '@/lib/reales/totales'
 import { totalesCalculadosEn } from '@/lib/plan/sumas'
-import { coberturaDelMes, fraccionTranscurrida, idsDeQuincenas, metasDelMes, realesDelPeriodo } from '@/lib/reales/mes'
+import { coberturaDelMes, fraccionTranscurrida, idsDeQuincenas, metasDelMes, realesDelPeriodo, seProrratea } from '@/lib/reales/mes'
 
 /** Lo que se guarda en caché: el resultado de leer, nunca el binario. */
 interface PlanEnCache extends PlanLeido {
@@ -156,7 +156,7 @@ export const fuenteExcel: FuenteDatos = {
     const periodo = plan.periodos.find((p) => p.id === periodoId)
     if (periodo?.tipo === 'quincena') {
       const f = fraccionTranscurrida(periodoId, hoy)
-      return f > 0 && f < 1 ? metas.map((m) => ({ ...m, valor: m.valor * f })) : metas
+      return f > 0 && f < 1 ? metas.map((m) => (seProrratea(m.indicadorId) ? { ...m, valor: m.valor * f } : m)) : metas
     }
     if (periodo?.tipo !== 'mes') return metas
     const [idQ1, idQ2] = idsDeQuincenas(periodoId)
