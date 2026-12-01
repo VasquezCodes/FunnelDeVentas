@@ -10,7 +10,8 @@
  * Para cada indicador, el real del mes es la suma de las quincenas que
  * tienen dato, y se compara con la meta de ESAS quincenas: con las dos, el
  * plan del mes entero; con una sola, el de esa quincena. Así un mes a medias
- * se lee «a la fecha» y no sale «Fuera de plan» solo por estar a medias.
+ * se lee «a la fecha» y no sale «Fuera de plan» solo por estar a medias. El mes
+ * en curso es la excepción: se compara con su plan entero, sin prorratear.
  * Se pidió así: «si ahora mismo quisiera ver septiembre, me mostraría el
  * mes como la primera quincena nomás».
  *
@@ -19,7 +20,6 @@
  */
 
 import type { Meta, Periodo, Real } from '@/lib/tipos'
-import { INDICADORES_DEL_PLAN } from '@/lib/plan/catalogo'
 
 /** Id de quincena ('2026-09-Q1') → id de indicador → valor real. */
 export type ValoresPorQuincena = Record<string, Record<string, number>>
@@ -114,16 +114,6 @@ export function realesDelPeriodo(periodo: Periodo, quincenas: ValoresPorQuincena
  * Las metas de un mes, ajustadas a lo que ya pasó: en un indicador con una
  * sola quincena capturada, la meta es la de esa quincena.
  */
-/**
- * Los ingresos no se prorratean: las mensualidades se facturan a primeros, y
- * prorrateados saldrían muy por encima del plan el día 1 y por debajo el 15.
- * Se comparan siempre con la meta entera del periodo.
- */
-const INGRESOS: ReadonlySet<string> = new Set(
-  INDICADORES_DEL_PLAN.filter((i) => i.grupo === 'dinero' && i.unidad === 'moneda').map((i) => i.id),
-)
-export const seProrratea = (indicadorId: string) => !INGRESOS.has(indicadorId)
-
 export function metasDelMes(
   mesId: string,
   metasMes: readonly Meta[],
@@ -135,45 +125,20 @@ export function metasDelMes(
   const [idQ1, idQ2] = idsDeQuincenas(mesId)
   const metaQ1 = new Map(metasQ1.map((m) => [m.indicadorId, m.valor]))
   const metaQ2 = new Map(metasQ2.map((m) => [m.indicadorId, m.valor]))
-  // Cada quincena pesa lo que ya ha pasado de ella. En un mes cerrado las dos pesan 1 y vale la regla de siempre.
-  const f1 = hoy ? fraccionTranscurrida(idQ1, hoy) : 1
-  const f2 = hoy ? fraccionTranscurrida(idQ2, hoy) : 1
-  const enCurso = f1 < 1 || f2 < 1
+  // El mes en curso se compara con su meta entera, sin prorratear: se pidió así el 1/12/2026.
+  if (hoy?.slice(0, 7) === mesId) return [...metasMes]
 
   return metasMes.map((m) => {
-    if (enCurso && !seProrratea(m.indicadorId)) return m
     const hayQ1 = valorDe(quincenas[idQ1], m.indicadorId) !== null
     const hayQ2 = valorDe(quincenas[idQ2], m.indicadorId) !== null
-    let meta: number | null
-    if (enCurso && (hayQ1 || hayQ2)) {
-      meta = (hayQ1 ? (metaQ1.get(m.indicadorId) ?? 0) * f1 : 0) + (hayQ2 ? (metaQ2.get(m.indicadorId) ?? 0) * f2 : 0)
-    } else {
-      meta = resumirMes(
-        hayQ1 ? 0 : null,
-        hayQ2 ? 0 : null,
-        metaQ1.get(m.indicadorId) ?? null,
-        metaQ2.get(m.indicadorId) ?? null,
-        m.valor,
-      ).meta
-    }
+    const meta = resumirMes(
+      hayQ1 ? 0 : null,
+      hayQ2 ? 0 : null,
+      metaQ1.get(m.indicadorId) ?? null,
+      metaQ2.get(m.indicadorId) ?? null,
+      m.valor,
+    ).meta
     return meta === null || meta === m.valor ? m : { ...m, valor: meta }
   })
 }
 
-/**
- * Qué parte de una quincena ('2026-11-Q2') ha pasado a fecha de `hoy`
- * ('YYYY-MM-DD', UTC), contando hoy entero: 0 si no ha empezado, 1 si ya
- * terminó. Con ella la meta de lo que está en curso se lee «a la fecha».
- */
-export function fraccionTranscurrida(quincenaId: string, hoy: string): number {
-  const [anio, mes] = quincenaId.split('-').map(Number)
-  const finDeMes = new Date(Date.UTC(anio, mes, 0)).getUTCDate()
-  const [desde, hasta] = quincenaId.endsWith('Q1') ? [1, 15] : [16, finDeMes]
-  const mesHoy = hoy.slice(0, 7)
-  const mesQuincena = quincenaId.slice(0, 7)
-  if (mesHoy !== mesQuincena) return mesHoy > mesQuincena ? 1 : 0
-  const dia = Number(hoy.slice(8, 10))
-  if (dia < desde) return 0
-  if (dia >= hasta) return 1
-  return (dia - desde + 1) / (hasta - desde + 1)
-}

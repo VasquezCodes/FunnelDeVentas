@@ -96,7 +96,7 @@ export default async function Pagina() {
   // La fecha de hoy, según el servidor: sin ningún resultado guardado, el
   // tablero abre en el periodo de hoy. Se calcula aquí y no en el navegador
   // para que el servidor y el cliente pinten el mismo periodo. Es la misma
-  // fecha con la que se prorratean las metas del mes en curso.
+  // fecha que dice qué mes está en curso.
   const ahora = new Date()
   const hoy = ahora.toISOString().slice(0, 10)
 

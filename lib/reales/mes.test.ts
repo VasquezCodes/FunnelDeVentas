@@ -5,7 +5,6 @@ import { construirPeriodoMes, construirPeriodoQuincena } from '@/lib/periodos'
 import {
   coberturaDelMes,
   idsDeQuincenas,
-  fraccionTranscurrida,
   metasDelMes,
   realesDelPeriodo,
   resumirMes,
@@ -104,14 +103,14 @@ describe('metasDelMes', () => {
     ])
   })
 
-  it('los ingresos se comparan con el mes entero aunque vaya a medias: se facturan a primeros', () => {
+  it('un mes en curso se compara con la meta del mes entero, sin prorratear', () => {
     const metas = [meta('2026-12', 'ingreso-total', 190000), meta('2026-12', 'eleads', 150)]
     const q1 = [meta('2026-12-Q1', 'ingreso-total', 95000), meta('2026-12-Q1', 'eleads', 75)]
     const q2 = [meta('2026-12-Q2', 'ingreso-total', 95000), meta('2026-12-Q2', 'eleads', 75)]
     const q: ValoresPorQuincena = { '2026-12-Q1': { 'ingreso-total': 9676, eleads: 3 } }
     expect(metasDelMes('2026-12', metas, q1, q2, q, '2026-12-01')).toEqual([
       meta('2026-12', 'ingreso-total', 190000),
-      meta('2026-12', 'eleads', 5),
+      meta('2026-12', 'eleads', 150),
     ])
   })
 
@@ -125,31 +124,10 @@ describe('metasDelMes', () => {
   })
 })
 
-describe('fraccionTranscurrida', () => {
-  it('quincena en curso: días transcurridos, incluido hoy, entre los de la quincena', () => {
-    expect(fraccionTranscurrida('2026-11-Q2', '2026-11-20')).toBeCloseTo(5 / 15)
-    expect(fraccionTranscurrida('2026-11-Q1', '2026-11-01')).toBeCloseTo(1 / 15)
-  })
-  it('febrero bisiesto: la Q2 tiene 14 días', () => {
-    expect(fraccionTranscurrida('2028-02-Q2', '2028-02-22')).toBeCloseTo(7 / 14)
-  })
-  it('pasada → 1, futura → 0', () => {
-    expect(fraccionTranscurrida('2026-10-Q2', '2026-11-20')).toBe(1)
-    expect(fraccionTranscurrida('2026-12-Q1', '2026-11-20')).toBe(0)
-  })
-})
-
-describe('metasDelMes con hoy (meta prorrateada)', () => {
+describe('metasDelMes con hoy', () => {
   const metasMes = [meta('2026-09', 'eleads', 145), meta('2026-09', 'ventas', 5)]
   const metasQ1 = [meta('2026-09-Q1', 'eleads', 72), meta('2026-09-Q1', 'ventas', 2)]
   const metasQ2 = [meta('2026-09-Q2', 'eleads', 73), meta('2026-09-Q2', 'ventas', 3)]
-
-  it('Q1 completa y Q2 al 5/15: meta Q1 más un tercio de la de Q2', () => {
-    const q: ValoresPorQuincena = { '2026-09-Q1': { eleads: 70 }, '2026-09-Q2': { eleads: 20 } }
-    const [eleads, ventas] = metasDelMes('2026-09', metasMes, metasQ1, metasQ2, q, '2026-09-20')
-    expect(eleads.valor).toBeCloseTo(72 + (73 * 5) / 15)
-    expect(ventas).toEqual(meta('2026-09', 'ventas', 5))
-  })
 
   it('mes ya cerrado: igual que sin hoy', () => {
     const q: ValoresPorQuincena = { '2026-09-Q1': { eleads: 70 }, '2026-09-Q2': { eleads: 20 } }
