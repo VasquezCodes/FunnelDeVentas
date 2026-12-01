@@ -18,7 +18,7 @@
  */
 
 import { useMemo, useState } from 'react'
-import { ChartLine, Coins, Funnel, Magnet, TriangleAlert } from 'lucide-react'
+import { ChartLine, Coins, FlaskConical, Funnel, Magnet, TriangleAlert } from 'lucide-react'
 
 import type { Indicador, Meta, Periodo, Real, TasaDelPlan, TipoPeriodo } from '@/lib/tipos'
 import { compararTodos } from '@/lib/comparacion'
@@ -27,6 +27,7 @@ import { filasDeCanal, canalMasDeteriorado } from '@/lib/canales'
 
 import { Chasis } from '@/components/chasis'
 import { FuentesDeDatos, type EstadoDeFuente } from '@/components/fuentes-de-datos'
+import { InterruptorDatos } from '@/components/interruptor-datos'
 import { periodoInicial } from '@/components/periodo-inicial'
 import { SelectorPeriodo } from '@/components/selector-periodo'
 import { CabeceraMes } from '@/components/cabecera-mes'
@@ -52,6 +53,8 @@ export interface DatosPrecargados {
   fuentes?: EstadoDeFuente[]
   /** La fecha de hoy (ISO), según el servidor. */
   hoy?: string
+  /** Si enseña los datos de ejemplo en vez de los reales (`/?datos=ejemplo`). */
+  ejemplo?: boolean
 }
 
 /** Sin tasas: una constante, para que el valor por defecto no cambie en cada render. */
@@ -71,6 +74,7 @@ export function Tablero({
   errorReales = null,
   fuentes = [],
   hoy,
+  ejemplo = false,
 }: DatosPrecargados) {
   const [tipo, setTipo] = useState<TipoPeriodo>('mes')
 
@@ -304,8 +308,18 @@ export function Tablero({
   ]
 
   return (
-    <Chasis vista="tablero" controles={controles} fuentes={<FuentesDeDatos fuentes={fuentes} />}>
+    <Chasis
+      vista="tablero"
+      controles={controles}
+      fuentes={
+        <div className="flex items-center gap-2">
+          <InterruptorDatos ejemplo={ejemplo} />
+          <FuentesDeDatos fuentes={fuentes} />
+        </div>
+      }
+    >
       <div className="flex flex-col gap-8">
+        {ejemplo && <AvisoEjemplo />}
         <CabeceraMes periodo={periodo} comparativas={comparativas} />
         {errorReales && <AvisoReales motivo={errorReales} />}
         <Carrusel paneles={paneles} />
@@ -343,6 +357,18 @@ function AvisoIncidencias({ incidencias }: { incidencias: string[] }) {
  * Los resultados guardados no se pudieron leer. Se dice, y el tablero enseña
  * el plan sin reales: nunca se cae a datos de ejemplo.
  */
+function AvisoEjemplo() {
+  return (
+    <p
+      className="flex items-start gap-2 text-xs leading-relaxed"
+      style={{ color: 'var(--estado-alerta)' }}
+    >
+      <FlaskConical strokeWidth={1.5} aria-hidden="true" className="mt-[0.1rem] size-4 shrink-0" />
+      <span>Datos de ejemplo: ni el plan ni los resultados son los del negocio.</span>
+    </p>
+  )
+}
+
 function AvisoReales({ motivo }: { motivo: string }) {
   return (
     <p

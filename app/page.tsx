@@ -11,12 +11,16 @@
  * plausibles que no son las del plan, y nadie tiene forma de notarlo mirando.
  * Un tablero que miente en silencio es más peligroso que uno que se cae. Si
  * no se puede leer el plan, se dice cuál es el fallo y cómo se arregla.
+ *
+ * Los datos de ejemplo solo salen si se piden a mano, con el interruptor de la
+ * barra (`/?datos=ejemplo`), y entonces el tablero lo dice bien a la vista.
  */
 
 import { FolderSearch, KeyRound, TriangleAlert } from 'lucide-react'
 import { connection } from 'next/server'
 
 import type { Meta, Real } from '@/lib/tipos'
+import { fuenteMock } from '@/lib/mock/fuente'
 import { fuenteExcel, procedenciaDelPlan } from '@/lib/plan/fuente'
 import { avisoDeSync } from '@/lib/reales/aviso'
 import { estadoDeQuincenas, leerEstadoSync } from '@/lib/reales/almacen'
@@ -38,16 +42,17 @@ type Carga =
   | { ok: true; datos: Awaited<ReturnType<typeof leerTodo>> }
   | { ok: false; mensaje: string }
 
-async function leerTodo(ahora: Date, hoy: string) {
-  const fuente = fuenteExcel
+async function leerTodo(ahora: Date, hoy: string, ejemplo: boolean) {
+  const fuente = ejemplo ? fuenteMock : fuenteExcel
 
+  // Con los datos de ejemplo no se toca ni el Excel, ni la base, ni las fuentes.
   const [indicadores, periodos, procedencia, reales, tasas, syncs] = await Promise.all([
     fuente.indicadores(),
     fuente.periodos(),
-    procedenciaDelPlan(),
-    estadoDeQuincenas(),
+    ejemplo ? { incidencias: [] } : procedenciaDelPlan(),
+    ejemplo ? { error: null } : estadoDeQuincenas(),
     fuente.tasas(),
-    Promise.all(FUENTES.map((f) => leerEstadoSync(f.clave))),
+    ejemplo ? [] : Promise.all(FUENTES.map((f) => leerEstadoSync(f.clave))),
   ])
 
   // El plan entero son unos pocos miles de números: se precarga todo y así
@@ -76,19 +81,23 @@ async function leerTodo(ahora: Date, hoy: string) {
     tasas,
     procedencia,
     errorReales: reales.error,
-    fuentes: FUENTES.map((f, i) => ({ clave: f.clave, nombre: f.nombre, ...avisoDeSync(f.nombre, syncs[i], ahora) })),
+    fuentes: syncs.map((s, i) => ({ clave: FUENTES[i].clave, nombre: FUENTES[i].nombre, ...avisoDeSync(FUENTES[i].nombre, s, ahora) })),
   }
 }
 
-async function cargar(ahora: Date, hoy: string): Promise<Carga> {
+async function cargar(ahora: Date, hoy: string, ejemplo: boolean): Promise<Carga> {
   try {
-    return { ok: true, datos: await leerTodo(ahora, hoy) }
+    return { ok: true, datos: await leerTodo(ahora, hoy, ejemplo) }
   } catch (error) {
     return { ok: false, mensaje: error instanceof Error ? error.message : String(error) }
   }
 }
 
-export default async function Pagina() {
+export default async function Pagina({
+  searchParams,
+}: {
+  searchParams: Promise<{ [clave: string]: string | string[] | undefined }>
+}) {
   // Cada petición se renderiza de nuevo: lo guardado en la captura tiene que
   // verse al recargar, no cuando caduque una caché.
   await connection()
@@ -100,7 +109,8 @@ export default async function Pagina() {
   const ahora = new Date()
   const hoy = ahora.toISOString().slice(0, 10)
 
-  const carga = await cargar(ahora, hoy)
+  const ejemplo = (await searchParams).datos === 'ejemplo'
+  const carga = await cargar(ahora, hoy, ejemplo)
 
   if (!carga.ok) return <NoSePudoLeerElPlan mensaje={carga.mensaje} />
 
@@ -118,6 +128,7 @@ export default async function Pagina() {
       fuentes={fuentes}
       hoy={hoy}
       incidencias={procedencia.incidencias}
+      ejemplo={ejemplo}
     />
   )
 }
