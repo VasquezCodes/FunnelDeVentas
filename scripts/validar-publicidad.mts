@@ -22,11 +22,12 @@ const HASTA = '2026-10-31'
 async function leer(cache?: string): Promise<LecturaPublicidad> {
   if (cache && existsSync(cache)) {
     const c = JSON.parse(readFileSync(cache, 'utf8'))
-    return { meta: c.meta, google: c.google, tipos: new Map(c.tipos) }
+    return { meta: c.meta, google: c.google, tipos: new Map(c.tipos), facturas: [] }
   }
   const [meta, google, tipos] = await Promise.all([leerMeta('2026-01-01', HASTA), leerHoja(), leerTipos('2025-12-24', HASTA)])
   if (cache) writeFileSync(cache, JSON.stringify({ meta, google, tipos: [...tipos] }))
-  return { meta, google, tipos }
+  // Sin facturas de Odoo: se valida el gasto de las plataformas contra el artefacto, no lo pagado.
+  return { meta, google, tipos, facturas: [] }
 }
 
 const control = JSON.parse(readFileSync('docs/superpowers/specs/cifras-control-publicidad-2026-11-25.json', 'utf8'))

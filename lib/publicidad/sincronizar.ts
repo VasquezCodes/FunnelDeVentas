@@ -1,10 +1,11 @@
 /**
- * Una pasada de la publicidad: lee Meta, la hoja de Google Ads y los tipos
- * del BCE, cuenta y reemplaza `quincenas_publicidad` (lib/reales/sincronizacion.ts).
- * Si cualquiera de las tres falla no se toca nada: una suma a medias parecería
+ * Una pasada de la publicidad: lee Meta, la hoja de Google Ads, los tipos
+ * del BCE y lo que las plataformas facturaron en Odoo, cuenta y reemplaza `quincenas_publicidad` (lib/reales/sincronizacion.ts).
+ * Si cualquiera de las cuatro falla no se toca nada: una suma a medias parecería
  * buena y no lo sería.
  */
 
+import { leerFacturasAds } from '@/lib/odoo/leer'
 import { leerTipos } from '@/lib/publicidad/cambio'
 import { contarPublicidad } from '@/lib/publicidad/contar'
 import { leerHoja } from '@/lib/publicidad/hoja'
@@ -17,8 +18,13 @@ const DESDE = '2026-01-01'
 const TIPOS_DESDE = '2025-12-24'
 
 async function leerTodo(desde: string, hasta: string): Promise<LecturaPublicidad> {
-  const [meta, google, tipos] = await Promise.all([leerMeta(desde, hasta), leerHoja(), leerTipos(TIPOS_DESDE, hasta)])
-  return { meta, google, tipos }
+  const [meta, google, tipos, facturas] = await Promise.all([
+    leerMeta(desde, hasta),
+    leerHoja(),
+    leerTipos(TIPOS_DESDE, hasta),
+    leerFacturasAds(desde),
+  ])
+  return { meta, google, tipos, facturas }
 }
 
 export async function sincronizarPublicidad(

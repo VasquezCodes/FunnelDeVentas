@@ -15,6 +15,7 @@ const lectura: LecturaPublicidad = {
   meta: [{ fecha: '2026-11-20', usd: 10, impresiones: 100, clics: 4 }],
   google: [{ fecha: '2026-11-19', usd: 20, impresiones: 50, clics: 1 }],
   tipos: new Map([['2026-11-19', 0.9], ['2026-11-20', 0.9]]),
+  facturas: [],
 }
 
 describe('sincronizarPublicidad', () => {

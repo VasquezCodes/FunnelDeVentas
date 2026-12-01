@@ -3,7 +3,7 @@
  * quincena. Función pura, como contarEmbudo.
  */
 
-import type { DiaAds, LecturaPublicidad } from '@/lib/publicidad/tipos'
+import type { DiaAds, FacturaAds, LecturaPublicidad } from '@/lib/publicidad/tipos'
 import type { ValoresPorQuincena } from '@/lib/reales/mes'
 import { quincenaDe, rellenar } from '@/lib/reales/quincenas'
 
@@ -17,6 +17,23 @@ function tipoDe(tipos: Map<string, number>, primera: string, fecha: string): num
     const tipo = tipos.get(dia)
     if (tipo !== undefined) return tipo
     if (dia < primera) throw new Error(`No hay tipo de cambio para el ${fecha} ni para ningún día anterior.`)
+  }
+}
+
+/**
+ * Un mes que Google ya facturó (su factura es mensual) vale lo pagado según
+ * Odoo: el cambio del banco y los bloques de Meta lo dejan un ~5 % por encima
+ * del gasto a tipo del BCE. Se reparte entre las quincenas como el gasto de las plataformas.
+ */
+function ajustarALoPagado(conteo: Map<string, Map<string, number>>, facturas: FacturaAds[]) {
+  const pagado = new Map<string, number>()
+  for (const f of facturas) pagado.set(f.mes, (pagado.get(f.mes) ?? 0) + f.eur)
+  const facturados = new Set(facturas.filter((f) => f.plataforma === 'google').map((f) => f.mes))
+  for (const mes of facturados) {
+    const filas = [conteo.get(`${mes}-Q1`), conteo.get(`${mes}-Q2`)].filter((f) => f !== undefined)
+    const gastado = filas.reduce((s, f) => s + (f.get('publicidad-inversion') ?? 0), 0)
+    if (gastado === 0) continue
+    for (const f of filas) f.set('publicidad-inversion', (f.get('publicidad-inversion') ?? 0) * (pagado.get(mes)! / gastado))
   }
 }
 
@@ -39,6 +56,8 @@ export function contarPublicidad(
     sumar('publicidad-clicks', d.clics)
     conteo.set(quincena, fila)
   }
+
+  ajustarALoPagado(conteo, lectura.facturas)
 
   const [meta, google] = [ultimaFecha(lectura.meta), ultimaFecha(lectura.google)]
   return {
