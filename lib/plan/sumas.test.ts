@@ -122,9 +122,9 @@ describe('totalesCalculadosEn', () => {
 })
 
 describe('idsCapturables', () => {
-  it('deja fuera los totales del plan y conserva el resto, en su orden', () => {
+  it('deja fuera los totales del plan y lo que llega de una fuente, y conserva el resto', () => {
     const ids = ['prospeccion-contactos', 'ingreso-total', 'ingreso-otros']
-    expect([...idsCapturables(ids)]).toEqual(['prospeccion-contactos', 'ingreso-otros'])
+    expect([...idsCapturables(ids)]).toEqual(['prospeccion-contactos'])
   })
 
   it('lo que llega de una fuente no se teclea', () => {
