@@ -76,7 +76,7 @@ async function leerTodo(ahora: Date, hoy: string) {
     tasas,
     procedencia,
     errorReales: reales.error,
-    avisosSync: FUENTES.map((f, i) => avisoDeSync(f.nombre, syncs[i], ahora)),
+    fuentes: FUENTES.map((f, i) => ({ clave: f.clave, nombre: f.nombre, ...avisoDeSync(f.nombre, syncs[i], ahora) })),
   }
 }
 
@@ -104,7 +104,7 @@ export default async function Pagina() {
 
   if (!carga.ok) return <NoSePudoLeerElPlan mensaje={carga.mensaje} />
 
-  const { indicadores, periodos, metasPorPeriodo, realesPorPeriodo, tasas, procedencia, errorReales, avisosSync } =
+  const { indicadores, periodos, metasPorPeriodo, realesPorPeriodo, tasas, procedencia, errorReales, fuentes } =
     carga.datos
 
   return (
@@ -115,14 +115,9 @@ export default async function Pagina() {
       realesPorPeriodo={realesPorPeriodo}
       tasas={tasas}
       errorReales={errorReales}
-      avisosSync={avisosSync}
+      fuentes={fuentes}
       hoy={hoy}
-      procedencia={{
-        libro: procedencia.libro,
-        modificadoEn: procedencia.modificadoEn,
-        meses: procedencia.meses,
-        incidencias: procedencia.incidencias,
-      }}
+      incidencias={procedencia.incidencias}
     />
   )
 }

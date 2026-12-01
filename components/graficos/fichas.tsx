@@ -67,7 +67,6 @@ import {
   MESES_CORTOS,
   MESES_LARGOS,
   capitalizar,
-  etiquetaConCobertura,
 } from '@/lib/periodos'
 import type { Comparativa, Direccion, Estado, Periodo } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
@@ -382,7 +381,7 @@ export function RejillaFichas({
             proyeccion={hayProyeccion(fichas, ventana)}
           />
         }
-        mes={ventana[elegido] ? etiquetaConCobertura(ventana[elegido]) : undefined}
+        mes={ventana[elegido]?.etiqueta}
         style={colorLeyenda ? ({ '--serie-real': colorLeyenda } as CSSProperties) : undefined}
       />
 

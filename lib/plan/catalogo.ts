@@ -27,7 +27,7 @@
  */
 
 import type { Canal, Indicador } from '@/lib/tipos'
-import { CANALES_ACTIVOS, NOMBRE_CANAL } from '@/lib/tipos'
+import { NOMBRE_CANAL } from '@/lib/tipos'
 
 /** Una fila del Excel, atada al indicador que produce. */
 export interface EntradaCatalogo {
@@ -513,15 +513,3 @@ export const INDICADORES_DEL_PLAN: Indicador[] = CATALOGO.map((e) => e.indicador
 
 /** Búsqueda por id, para no recorrer el array en cada componente. */
 export const POR_ID = new Map(INDICADORES_DEL_PLAN.map((i) => [i.id, i]))
-
-/** Las cinco etapas, ordenadas de la boca al cierre. */
-export const ETAPAS_DEL_EMBUDO: Indicador[] = INDICADORES_DEL_PLAN.filter(
-  (i) => i.etapa !== null,
-).sort((a, b) => (a.etapa ?? 0) - (b.etapa ?? 0))
-
-/** Desgloses por canal de una etapa, solo de los canales con cifras. */
-export function canalesDe(etapaId: string): Indicador[] {
-  return CANALES_ACTIVOS.map((canal) => POR_ID.get(`${etapaId}.${canal}`)).filter(
-    (i): i is Indicador => i !== undefined,
-  )
-}

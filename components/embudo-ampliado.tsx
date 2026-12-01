@@ -29,7 +29,6 @@ import { Semaforo } from '@/components/semaforo'
 import { calcularEstado, formatearTasaConversion, formatearValor } from '@/lib/comparacion'
 import { tasaEntre, tasaReal } from '@/lib/tasas'
 import { gsap, prefiereQuietud, useGSAP } from '@/lib/animacion'
-import { etiquetaConCobertura } from '@/lib/periodos'
 import type { Comparativa, Estado, Indicador, Periodo, TasaDelPlan } from '@/lib/tipos'
 import { CANALES_ACTIVOS, NOMBRE_CANAL, type Canal } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
@@ -245,9 +244,8 @@ function PasoDeMes({
   periodos?: Periodo[]
   onCambiar?: (id: string) => void
 }) {
-  const etiqueta = etiquetaConCobertura(actual)
   if (!periodos || !onCambiar) {
-    return <p className="text-sm text-muted-foreground">{etiqueta}</p>
+    return <p className="text-sm text-muted-foreground">{actual.etiqueta}</p>
   }
 
   // `periodos` viene en orden cronológico: atrás es el anterior del array.
@@ -274,7 +272,7 @@ function PasoDeMes({
         data-mes-ficha
         className="inline-block min-w-40 text-center text-sm font-medium text-foreground"
       >
-        {etiqueta}
+        {actual.etiqueta}
       </span>
       <BotonIcono
         etiqueta={adelante ? `Ir a ${adelante.etiqueta}` : 'No hay mes siguiente'}

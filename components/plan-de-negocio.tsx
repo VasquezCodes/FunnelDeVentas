@@ -18,7 +18,7 @@ import { FileSpreadsheet } from 'lucide-react'
 import { TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { cambiarPlan, type ResultadoCambioPlan } from '@/app/captura/acciones'
+import { cambiarPlan, type ResultadoCambioPlan } from '@/app/plan/acciones'
 import { DialogoClave } from '@/components/dialogo-clave'
 import { IconoEnPastilla } from '@/components/graficos/hoja'
 import { Input } from '@/components/ui/input'
@@ -83,7 +83,7 @@ export function PlanDeNegocio({ libro, modificadoEn, bloqueo }: PlanDeNegocioPro
   }
 
   return (
-    <div className="px-6 pt-5">
+    <div className="mt-6">
       <div
         className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 cuenco-l px-4 py-3"
         style={{ backgroundColor: 'color-mix(in oklab, var(--foreground) 3%, transparent)' }}
@@ -192,7 +192,6 @@ export function PlanDeNegocio({ libro, modificadoEn, bloqueo }: PlanDeNegocioPro
         abierto={pidiendoClave}
         guardando={cambiando}
         error={errorClave}
-        cambios={0}
         titulo="Cambiar el plan"
         descripcion="El tablero pasará a leer el libro nuevo. Escribe la contraseña de captura para confirmarlo."
         accion="Cambiar plan"

@@ -1,4 +1,4 @@
-/** Las fuentes de las que llegan reales sin teclearlos. Sin imports de servidor: también la usa la captura. */
+/** Las fuentes de las que llegan reales sin teclearlos. */
 
 import { INDICADORES_CRM } from '@/lib/crm/embudo'
 import { INDICADORES_ODOO } from '@/lib/odoo/contar'
@@ -12,18 +12,14 @@ export interface DefFuente {
   nombre: string
   /** Dónde guarda su sincronización las quincenas que cuenta. */
   tabla: string
-  /** La marca corta junto a la cifra, en la captura. */
-  marca: string
   /** Los indicadores que manda: ni se teclean ni se recalculan. */
   ids: ReadonlySet<string>
 }
 
 export const FUENTES: readonly DefFuente[] = [
-  { clave: 'ghl', nombre: 'HighLevel', tabla: 'quincenas_crm', marca: 'CRM', ids: INDICADORES_CRM },
-  { clave: 'publicidad', nombre: 'Meta + Google', tabla: 'quincenas_publicidad', marca: 'Ads', ids: INDICADORES_PUBLICIDAD },
-  { clave: 'odoo', nombre: 'Odoo', tabla: 'quincenas_odoo', marca: 'Odoo', ids: INDICADORES_ODOO },
+  { clave: 'ghl', nombre: 'HighLevel', tabla: 'quincenas_crm', ids: INDICADORES_CRM },
+  { clave: 'publicidad', nombre: 'Meta + Google', tabla: 'quincenas_publicidad', ids: INDICADORES_PUBLICIDAD },
+  { clave: 'odoo', nombre: 'Odoo', tabla: 'quincenas_odoo', ids: INDICADORES_ODOO },
 ]
 
 export const IDS_CON_FUENTE: ReadonlySet<string> = new Set(FUENTES.flatMap((f) => [...f.ids]))
-
-export const fuenteDe = (indicadorId: string): DefFuente | undefined => FUENTES.find((f) => f.ids.has(indicadorId))

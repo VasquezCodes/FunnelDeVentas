@@ -29,8 +29,8 @@ export interface Periodo {
   /** 'mar 2026' · '1ª quinc. mar' — para ejes de gráficas. */
   etiquetaCorta: string
   /**
-   * Solo en un mes a medias: qué quincena tiene datos. 'q1' ⇒ el mes se lee
-   * «hasta el 15». Lo pone la fuente de datos al leer los reales.
+   * Solo en un mes a medias: qué quincena tiene datos. Lo pone la fuente de
+   * datos al leer los reales.
    */
   cobertura?: 'q1' | 'q2'
 }

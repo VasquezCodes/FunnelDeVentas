@@ -66,7 +66,7 @@ function tieneDatos(valores: Record<string, number> | undefined): boolean {
 
 /**
  * Un mes está en curso cuando solo una de sus quincenas tiene algún dato.
- * La interfaz lo marca («hasta el 15») para que nadie lo lea como cerrado.
+ * Los gráficos lo usan para saber qué mes proyectar.
  */
 export function coberturaDelMes(mesId: string, quincenas: ValoresPorQuincena): Cobertura | null {
   const [idQ1, idQ2] = idsDeQuincenas(mesId)

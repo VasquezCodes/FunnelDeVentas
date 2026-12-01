@@ -94,21 +94,6 @@ export async function guardarEnlace(url: string): Promise<void> {
     on conflict (clave) do update set valor = excluded.valor, actualizado_en = now()`
 }
 
-/**
- * Reemplaza enteras las quincenas indicadas, de un golpe: o se guardan todas
- * o ninguna. Reemplazar (y no fusionar) es lo que hace que una cifra borrada
- * en la captura desaparezca también aquí.
- */
-export async function guardarQuincenas(documentos: ValoresPorQuincena): Promise<void> {
-  const db = sql()
-  const filas = Object.entries(documentos).map(([id, valores]) => ({ id, valores: db.json(valores) }))
-  if (filas.length === 0) return
-  // Una sola sentencia: Postgres la aplica entera o no aplica nada.
-  await db`
-    insert into quincenas ${db(filas, 'id', 'valores')}
-    on conflict (id) do update set valores = excluded.valores, actualizado_en = now()`
-}
-
 /** Cómo fue la última sincronización con HighLevel. Nunca lanza: si no se puede leer, cuenta como error. */
 export async function leerEstadoSync(fuente: Fuente): Promise<EstadoSync> {
   try {

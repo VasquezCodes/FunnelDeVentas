@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { completarQuincenas, completarTotales, sumandosConDato } from '@/lib/captura/totales'
+import { completarQuincenas, completarTotales } from '@/lib/reales/totales'
 import { INDICADORES_DEL_PLAN } from '@/lib/plan/catalogo'
 import { TOTALES_CALCULADOS, totalesCalculadosEn } from '@/lib/plan/sumas'
 import { metasDelMes } from '@/lib/reales/mes'
@@ -100,21 +100,6 @@ describe('completarTotales', () => {
     const salida = completarTotales(entrada, SIN_DESGLOSE)
     expect(salida).toEqual({ 'eleads.publicidad': 40, discoveries: 20, eleads: 40 })
     expect(entrada).toEqual({ 'eleads.publicidad': 40, discoveries: 20 })
-  })
-})
-
-describe('sumandosConDato', () => {
-  it('cuenta los sumandos con dato, el 0 incluido, sobre los que tiene el total', () => {
-    const valores = { 'eleads.publicidad': 40, 'eleads.referidos': 0 }
-    expect(sumandosConDato(valores, 'eleads')).toEqual({ con: 2, de: 7 })
-  })
-
-  it('el gasto total tiene seis sumandos', () => {
-    expect(sumandosConDato({}, 'captacion-total')).toEqual({ con: 0, de: 6 })
-  })
-
-  it('un indicador que no es un total no tiene sumandos', () => {
-    expect(sumandosConDato({ 'ventas-arco': 2 }, 'ventas-arco')).toBeNull()
   })
 })
 

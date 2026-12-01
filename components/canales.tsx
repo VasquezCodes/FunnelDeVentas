@@ -93,7 +93,7 @@ import {
   formatearCumplimiento,
   formatearValor,
 } from '@/lib/comparacion'
-import { compararPeriodos, etiquetaConCobertura } from '@/lib/periodos'
+import { compararPeriodos } from '@/lib/periodos'
 import type { Canal, TasaDelPlan } from '@/lib/tipos'
 import { NOMBRE_CANAL, colorDeCanal } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
@@ -550,7 +550,7 @@ function CanalesGeneral({
             </div>
           )
         }
-        mes={actual ? etiquetaConCobertura(actual.periodo) : undefined}
+        mes={actual?.periodo.etiqueta}
       />
 
       {/* El velo: lo que la entrada oculta mientras monta su primer

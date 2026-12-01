@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { INDICADORES_DEL_PLAN } from '@/lib/plan/catalogo'
 import { IDS_CON_FUENTE } from '@/lib/reales/fuentes'
-import { SUMANDOS, TOTALES_CALCULADOS, idsCapturables, totalesCalculadosEn } from '@/lib/plan/sumas'
+import { SUMANDOS, TOTALES_CALCULADOS, totalesCalculadosEn } from '@/lib/plan/sumas'
 
 /**
  * Los libros que hay. El desglose por canal ha ido llegando por etapas: el
@@ -118,18 +118,5 @@ describe('totalesCalculadosEn', () => {
 
   it('lo que llega de una fuente nunca se calcula', () => {
     for (const id of IDS_CON_FUENTE) expect(totalesCalculadosEn(CON_DESGLOSE).has(id)).toBe(false)
-  })
-})
-
-describe('idsCapturables', () => {
-  it('deja fuera los totales del plan y lo que llega de una fuente, y conserva el resto', () => {
-    const ids = ['prospeccion-contactos', 'ingreso-total', 'ingreso-otros']
-    expect([...idsCapturables(ids)]).toEqual(['prospeccion-contactos'])
-  })
-
-  it('lo que llega de una fuente no se teclea', () => {
-    const capturables = idsCapturables(CON_DESGLOSE)
-    for (const id of IDS_CON_FUENTE) expect(capturables.has(id)).toBe(false)
-    expect(capturables.has('prospeccion-contactos')).toBe(true)
   })
 })

@@ -31,7 +31,7 @@ export const enlaceDelPlan = cache(async (): Promise<EnlaceDelPlan> => {
   const url = process.env.SHAREPOINT_PLAN_URL
   if (!url) {
     throw new Error(
-      'Falta el enlace del plan: no se ha elegido ninguno desde Captura de datos y SHAREPOINT_PLAN_URL está vacía.',
+      'Falta el enlace del plan: no se ha elegido ninguno en la pantalla del plan y SHAREPOINT_PLAN_URL está vacía.',
     )
   }
   return { url, version: 'entorno', origen: 'entorno' }

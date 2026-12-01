@@ -24,10 +24,9 @@ import type { Indicador, Meta, Periodo, Real, TasaDelPlan, TipoPeriodo } from '@
 import { compararTodos } from '@/lib/comparacion'
 import { compararPeriodos } from '@/lib/periodos'
 import { filasDeCanal, canalMasDeteriorado } from '@/lib/canales'
-import { idsDeQuincenas } from '@/lib/reales/mes'
 
-import { Chasis, type Vista } from '@/components/chasis'
-import { DialogoConfirmar } from '@/components/dialogo-confirmar'
+import { Chasis } from '@/components/chasis'
+import { FuentesDeDatos, type EstadoDeFuente } from '@/components/fuentes-de-datos'
 import { periodoInicial } from '@/components/periodo-inicial'
 import { SelectorPeriodo } from '@/components/selector-periodo'
 import { CabeceraMes } from '@/components/cabecera-mes'
@@ -37,8 +36,6 @@ import { Canales } from '@/components/canales'
 import { Dinero } from '@/components/dinero'
 import { Tendencias } from '@/components/tendencias'
 import type { PuntoDeSerie } from '@/components/graficos/fichas'
-import { CapturaManual } from '@/components/captura-manual'
-import { guardarMes } from '@/app/captura/acciones'
 
 export interface DatosPrecargados {
   indicadores: Indicador[]
@@ -47,23 +44,19 @@ export interface DatosPrecargados {
   realesPorPeriodo: Record<string, Real[]>
   /** Las tasas del plan (hoja «Variables»). */
   tasas?: TasaDelPlan[]
-  /** De dónde salieron las cifras del plan. Del pie solo queda el aviso de filas perdidas. */
-  procedencia?: {
-    libro: string
-    modificadoEn: string
-    meses: number
-    incidencias: string[]
-  } | null
+  /** Filas del catálogo que no aparecieron en el Excel (`procedenciaDelPlan`). */
+  incidencias?: string[]
   /** Por qué no se pudieron leer los resultados guardados, o null. */
   errorReales?: string | null
   /** Cómo fue la última sincronización de cada fuente (lib/reales/aviso.ts). */
-  avisosSync?: { nivel: 'ok' | 'incidencia'; texto: string }[]
+  fuentes?: EstadoDeFuente[]
   /** La fecha de hoy (ISO), según el servidor. */
   hoy?: string
 }
 
 /** Sin tasas: una constante, para que el valor por defecto no cambie en cada render. */
 const SIN_TASAS: TasaDelPlan[] = []
+const SIN_INCIDENCIAS: string[] = []
 
 /** Indicadores que tiene sentido graficar en la serie temporal. */
 const GRAFICABLES = new Set(['embudo', 'dinero', 'captacion'])
@@ -74,15 +67,12 @@ export function Tablero({
   metasPorPeriodo,
   realesPorPeriodo,
   tasas = SIN_TASAS,
-  procedencia = null,
+  incidencias = SIN_INCIDENCIAS,
   errorReales = null,
-  avisosSync = [],
+  fuentes = [],
   hoy,
 }: DatosPrecargados) {
-  const [vista, setVista] = useState<Vista>('tablero')
   const [tipo, setTipo] = useState<TipoPeriodo>('mes')
-  /** Casillas cambiadas y sin guardar en la captura. */
-  const [pendientes, setPendientes] = useState(0)
 
   const porTipo = useMemo(
     () => periodos.filter((p) => p.tipo === tipo).sort((a, b) => compararPeriodos(b, a)),
@@ -214,43 +204,6 @@ export function Tablero({
   )
 
   /**
-   * Con cambios sin guardar en la captura, cambiar de mes, de grano o de
-   * vista pregunta antes de perderlos: son hasta 104 casillas por mes.
-   *
-   * La pregunta la hace un cuadro de la propia app (`DialogoConfirmar`) y no
-   * `window.confirm`, así que la respuesta ya no llega en el acto: en vez de
-   * preguntar «¿puedo?», se guarda lo que se iba a hacer y se ejecuta cuando
-   * la persona confirma. Sin cambios pendientes no se pregunta nada.
-   */
-  const [salidaPendiente, setSalidaPendiente] = useState<(() => void) | null>(null)
-
-  const alSalir = (hazlo: () => void) => {
-    if (pendientes === 0) {
-      hazlo()
-      return
-    }
-    // Se guarda en una función que devuelve la función: `setState` llama a lo
-    // que le pases si es una función, y guardaría su resultado en vez de ella.
-    setSalidaPendiente(() => hazlo)
-  }
-
-  const confirmarSalida = () => {
-    salidaPendiente?.()
-    setSalidaPendiente(null)
-    // Lo pendiente deja de estarlo: lo tecleado se descarta al cambiar de
-    // periodo o de vista, y si no se pusiera a cero la siguiente salida
-    // volvería a preguntar por unos cambios que ya no existen.
-    setPendientes(0)
-  }
-
-  const cambiarPeriodo = (id: string) => alSalir(() => setPeriodoId(id))
-  const cambiarTipo = (t: TipoPeriodo) => alSalir(() => setTipo(t))
-  const cambiarVista = (v: Vista) => {
-    if (v === vista) return
-    alSalir(() => setVista(v))
-  }
-
-  /**
    * ¿El plan trae quincenas?
    *
    * Hoy no: el Excel tiene 33 columnas mensuales y nada más. Y el conmutador
@@ -270,9 +223,9 @@ export function Tablero({
     <SelectorPeriodo
       periodos={porTipo}
       actual={periodo}
-      onCambiar={cambiarPeriodo}
+      onCambiar={setPeriodoId}
       tipo={tipo}
-      onCambiarTipo={cambiarTipo}
+      onCambiarTipo={setTipo}
       conDato={conDato}
       hayVariosTipos={hayVariosTipos}
     />
@@ -280,72 +233,10 @@ export function Tablero({
 
   if (!periodo) {
     return (
-      <Chasis vista={vista} onCambiarVista={cambiarVista}>
+      <Chasis vista="tablero">
         <p className="text-muted-foreground">
           El plan no trajo ningún periodo. Revisa la conexión con el Excel.
         </p>
-      </Chasis>
-    )
-  }
-
-  /**
-   * Se captura por mes. Si el tablero está en la vista Quincena, se abre el
-   * mes de esa quincena.
-   */
-  const mesCaptura =
-    periodo.tipo === 'mes'
-      ? periodo
-      : (periodos.find(
-          (p) => p.tipo === 'mes' && p.anio === periodo.anio && p.mes === periodo.mes,
-        ) ?? null)
-
-  /**
-   * El aviso de cambios sin guardar. Se monta en las DOS salidas del
-   * componente: la pregunta se dispara desde la captura, pero también desde
-   * el tablero —cambiar de mes tras volver sin guardar—, y un cuadro montado
-   * en una sola rama no aparecería en la otra.
-   */
-  const avisoSalir = (
-    <DialogoConfirmar
-      abierto={salidaPendiente !== null}
-      titulo="Hay cambios sin guardar"
-      descripcion={
-        pendientes === 1
-          ? 'Has cambiado 1 cifra y no la has guardado. Si sales ahora se pierde.'
-          : `Has cambiado ${pendientes} cifras y no las has guardado. Si sales ahora se pierden.`
-      }
-      accion="Salir sin guardar"
-      cancelar="Seguir editando"
-      onConfirmar={confirmarSalida}
-      onCancelar={() => setSalidaPendiente(null)}
-    />
-  )
-
-  if (vista === 'captura' && mesCaptura) {
-    const [idQ1, idQ2] = idsDeQuincenas(mesCaptura.id)
-    return (
-      <Chasis vista={vista} onCambiarVista={cambiarVista} controles={controles}>
-        {avisoSalir}
-        <CapturaManual
-          mes={mesCaptura}
-          periodoActivo={periodo}
-          indicadores={indicadores}
-          metasQ1={metasPorPeriodo[idQ1] ?? []}
-          metasQ2={metasPorPeriodo[idQ2] ?? []}
-          realesQ1={realesPorPeriodo[idQ1] ?? []}
-          realesQ2={realesPorPeriodo[idQ2] ?? []}
-          tasas={tasas}
-          plan={procedencia ? { libro: procedencia.libro, modificadoEn: procedencia.modificadoEn } : null}
-          // Guardar reemplaza las dos quincenas enteras: si no se pudo leer lo
-          // guardado, guardar ahora borraría lo que no se ha cargado.
-          bloqueo={
-            errorReales
-              ? 'No se puede guardar: los resultados guardados no se pudieron leer, y guardar ahora borraría lo que no se ha cargado.'
-              : null
-          }
-          onGuardar={(q1, q2, clave) => guardarMes({ mesId: mesCaptura.id, q1, q2, clave })}
-          onCambiosPendientes={setPendientes}
-        />
       </Chasis>
     )
   }
@@ -372,7 +263,7 @@ export function Tablero({
           serie={serieDelTipo}
           periodoId={periodo.id}
           tasas={tasas}
-          onCambiarPeriodo={cambiarPeriodo}
+          onCambiarPeriodo={setPeriodoId}
         />
       ),
     },
@@ -413,22 +304,12 @@ export function Tablero({
   ]
 
   return (
-    <Chasis vista={vista} onCambiarVista={cambiarVista} controles={controles}>
-      {avisoSalir}
+    <Chasis vista="tablero" controles={controles} fuentes={<FuentesDeDatos fuentes={fuentes} />}>
       <div className="flex flex-col gap-8">
         <CabeceraMes periodo={periodo} comparativas={comparativas} />
         {errorReales && <AvisoReales motivo={errorReales} />}
-        {avisosSync.length > 0 && (
-          <div className="flex flex-col gap-1">
-            {avisosSync.map((a) => (
-              <AvisoSync key={a.texto} {...a} />
-            ))}
-          </div>
-        )}
         <Carrusel paneles={paneles} />
-        {procedencia && procedencia.incidencias.length > 0 && (
-          <AvisoIncidencias incidencias={procedencia.incidencias} />
-        )}
+        {incidencias.length > 0 && <AvisoIncidencias incidencias={incidencias} />}
       </div>
     </Chasis>
   )
@@ -473,21 +354,6 @@ function AvisoReales({ motivo }: { motivo: string }) {
         No se pudieron leer los resultados guardados ({motivo}). El tablero enseña el plan sin
         reales.
       </span>
-    </p>
-  )
-}
-
-/** Cuándo se leyó una fuente por última vez; en ámbar si falló, lleva más de una hora sin leerse o sus datos se pararon. */
-function AvisoSync({ nivel, texto }: { nivel: 'ok' | 'incidencia'; texto: string }) {
-  return (
-    <p
-      className="flex items-center gap-2 text-xs text-muted-foreground"
-      style={nivel === 'incidencia' ? { color: 'var(--estado-alerta)' } : undefined}
-    >
-      {nivel === 'incidencia' && (
-        <TriangleAlert strokeWidth={1.5} aria-hidden="true" className="size-4 shrink-0" />
-      )}
-      {texto}
     </p>
   )
 }

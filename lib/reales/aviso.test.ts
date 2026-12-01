@@ -8,7 +8,7 @@ const estado = (parcial: Partial<Parameters<typeof avisoDeSync>[1]>) => ({ ultim
 
 describe('avisoDeSync', () => {
   it('reciente y sin error → ok, con los minutos y el nombre de la fuente', () => {
-    expect(avisoDeSync('HighLevel', estado({}), ahora)).toEqual({ nivel: 'ok', texto: 'Datos de HighLevel de hace 7 min' })
+    expect(avisoDeSync('HighLevel', estado({}), ahora)).toEqual({ nivel: 'ok', hace: '7 min', texto: 'Datos de HighLevel de hace 7 min' })
     expect(avisoDeSync('Meta + Google', estado({}), ahora).texto).toBe('Datos de Meta + Google de hace 7 min')
   })
 
@@ -23,12 +23,16 @@ describe('avisoDeSync', () => {
   })
 
   it('nunca sincronizado → incidencia', () => {
-    expect(avisoDeSync('HighLevel', estado({ ultimaOk: null }), ahora).nivel).toBe('incidencia')
+    expect(avisoDeSync('HighLevel', estado({ ultimaOk: null }), ahora)).toMatchObject({ nivel: 'incidencia', hace: null })
   })
 
   it('el dato más reciente de hace más de 2 días → incidencia con la fecha, aunque la sincronización vaya bien', () => {
     const aviso = avisoDeSync('Meta + Google', estado({ ultimoDato: '2026-11-27' }), ahora)
-    expect(aviso).toEqual({ nivel: 'incidencia', texto: 'Los datos de Meta + Google no se actualizan desde el 27/11' })
+    expect(aviso).toEqual({
+      nivel: 'incidencia',
+      hace: '7 min',
+      texto: 'Los datos de Meta + Google no se actualizan desde el 27/11',
+    })
   })
 
   it('el dato de ayer → ok', () => {

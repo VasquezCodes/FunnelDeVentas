@@ -6,7 +6,7 @@
  *
  * ── Dos pisos, dos preguntas ─────────────────────────────────────────────
  * Arriba, qué es esto: «Funnel de ventas», en Montserrat, como los títulos del
- * plan de negocio, y en el cuerpo mayor de la página, con su entradilla y firmado por la raya de
+ * plan de negocio, y en el cuerpo mayor de la página, firmado por la raya de
  * marca. Es lo que no cambia.
  *
  * Abajo, cómo va el mes, en una fila de libro de cuentas. El mes encabeza la
@@ -38,7 +38,7 @@ import { useRef } from 'react'
 
 import type { Comparativa, Periodo } from '@/lib/tipos'
 import { formatearValor } from '@/lib/comparacion'
-import { MESES_LARGOS, capitalizar, marcaCobertura } from '@/lib/periodos'
+import { MESES_LARGOS, capitalizar } from '@/lib/periodos'
 import { cn } from '@/lib/utils'
 import { Semaforo, varEstado } from '@/components/semaforo'
 import { lecturaDe, puntoDeComparativa } from '@/components/graficos/fichas'
@@ -116,7 +116,6 @@ export function CabeceraMes({ periodo, comparativas }: CabeceraMesProps) {
       if (prefiereQuietud()) return
 
       const titulo = raiz.current?.querySelector<HTMLElement>('[data-titulo]')
-      const entradilla = raiz.current?.querySelector<HTMLElement>('[data-entradilla]')
       const firma = raiz.current?.querySelector<HTMLElement>('[data-firma]')
       const filete = raiz.current?.querySelector<HTMLElement>('[data-filete]')
       const columnas = raiz.current?.querySelectorAll<HTMLElement>('[data-columna]')
@@ -127,9 +126,6 @@ export function CabeceraMes({ periodo, comparativas }: CabeceraMesProps) {
         // Por palabras y con máscara: cada palabra sube desde su renglón.
         const partido = SplitText.create(titulo, { type: 'words', aria: 'auto', mask: 'words' })
         linea.from(partido.words, { yPercent: 110, duration: 0.8, stagger: 0.07 })
-      }
-      if (entradilla) {
-        linea.from(entradilla, { opacity: 0, y: 6, duration: 0.5 }, 0.3)
       }
       if (firma) {
         linea.from(firma, { scaleX: 0, duration: 0.45, ease: 'power2.out' }, 0.35)
@@ -217,9 +213,6 @@ export function CabeceraMes({ periodo, comparativas }: CabeceraMesProps) {
       >
         Funnel de ventas
       </h1>
-      <p data-entradilla className="mt-3 text-base text-muted-foreground sm:text-[1.0625rem]">
-        Plan de negocio frente al resultado real
-      </p>
 
       {/* ── Firma ─────────────────────────────────────────────────────
           Dos tramos: uno corto en carmín de marca y el resto neutro. Es el
@@ -284,13 +277,6 @@ export function CabeceraMes({ periodo, comparativas }: CabeceraMesProps) {
               <span className="text-base leading-none font-medium text-muted-foreground tabular-nums sm:text-lg">
                 {periodo.anio}
               </span>
-              {/* Un mes a medias se lee «a la fecha»: la marca lo dice para
-                  que nadie lo confunda con un mes cerrado. */}
-              {marcaCobertura(periodo) && (
-                <span className="text-sm leading-none text-muted-foreground sm:text-base">
-                  · {marcaCobertura(periodo)}
-                </span>
-              )}
               </span>
             </dd>
           </div>

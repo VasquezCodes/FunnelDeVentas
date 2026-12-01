@@ -1,13 +1,12 @@
 /**
  * Los totales de una quincena, calculados y nunca tecleados.
  *
- * La captura solo pide las partes —cada canal, cada partida— y los
+ * De cada total solo se guardan las partes —cada canal, cada partida— y los
  * totales salen de sumarlas (`lib/plan/sumas.ts`). Así no pueden descuadrar:
  * es la comprobación de las filas «Cero» del Excel, hecha imposible de fallar.
  *
- * Se usa en los dos lados con la misma regla: la pantalla de captura, al
- * teclear, y la lectura de los reales para el tablero. En la base no se
- * guarda ningún total, así que uno nunca se queda viejo.
+ * Se aplica al leer los reales para el tablero. En la base no se guarda
+ * ningún total, así que uno nunca se queda viejo.
  */
 
 import { SUMANDOS } from '@/lib/plan/sumas'
@@ -45,22 +44,6 @@ export function completarTotales(
   }
 
   return salida
-}
-
-/**
- * Cuántos sumandos de un total tienen dato, sobre cuántos tiene: el
- * «3 de 7 canales» de la fila de total. null si el indicador no es un total.
- */
-export function sumandosConDato(
-  valores: Readonly<Record<string, number>>,
-  totalId: string,
-): { con: number; de: number } | null {
-  const sumandos = SUMANDOS.get(totalId)
-  if (!sumandos) return null
-  return {
-    con: sumandos.filter((id) => valores[id] !== undefined).length,
-    de: sumandos.length,
-  }
 }
 
 /**

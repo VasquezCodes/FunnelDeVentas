@@ -54,13 +54,3 @@ export function totalesCalculadosEn(ids: Iterable<string>): Set<string> {
       .map(([total]) => total),
   )
 }
-
-/**
- * Los ids que se pueden teclear y guardar en un plan: todos menos sus
- * totales. La acción de guardar rechaza cualquier otro.
- */
-export function idsCapturables(ids: Iterable<string>): Set<string> {
-  const lista = [...ids]
-  const calculados = totalesCalculadosEn(lista)
-  return new Set(lista.filter((id) => !calculados.has(id) && !IDS_CON_FUENTE.has(id)))
-}

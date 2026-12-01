@@ -77,7 +77,7 @@ import {
   formatearCumplimiento,
   formatearValor,
 } from '@/lib/comparacion'
-import { compararPeriodos, etiquetaConCobertura } from '@/lib/periodos'
+import { compararPeriodos } from '@/lib/periodos'
 import { colorDeCumplimiento, colorEnPosicion, degradadoDeCumplimiento } from '@/lib/color-cumplimiento'
 import { cn } from '@/lib/utils'
 
@@ -335,7 +335,7 @@ export function Dinero({ serie, periodoId }: DineroProps) {
     <Hoja ref={refHoja}>
       <CabeceraHoja
         leyenda={<LeyendaDinero sobrePlan={haySegundaVuelta} />}
-        mes={actual ? etiquetaConCobertura(actual.periodo) : undefined}
+        mes={actual?.periodo.etiqueta}
       />
 
       {/* El velo: lo que la entrada oculta mientras monta su primer

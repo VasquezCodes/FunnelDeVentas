@@ -100,7 +100,7 @@ import {
   formatearCumplimiento,
   formatearValor,
 } from '@/lib/comparacion'
-import { compararPeriodos, etiquetaConCobertura } from '@/lib/periodos'
+import { compararPeriodos } from '@/lib/periodos'
 import type { Estado, Indicador, Periodo, Unidad } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 
@@ -615,7 +615,7 @@ export function Tendencias({
       >
         <LeyendaPlanReal forma="lineas" proyeccion={proyeccion !== null} />
         <p className="text-xs font-medium text-foreground tabular-nums">
-          {puntoMostrado ? etiquetaConCobertura(puntoMostrado.periodo) : null}
+          {puntoMostrado?.periodo.etiqueta}
         </p>
       </div>
 

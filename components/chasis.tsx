@@ -7,8 +7,8 @@
  * Tres zonas, y cada una responde a una pregunta distinta:
  *
  *   izquierda   quién soy      la marca
- *   centro      qué estoy haciendo   leer el tablero o capturar datos
- *   derecha     qué estoy mirando    el periodo, y el tema
+ *   centro      qué estoy haciendo   leer el tablero o retocar el plan
+ *   derecha     qué estoy mirando    el periodo, de dónde salen los datos y el tema
  *
  * Antes iban las tres apelotonadas contra los bordes con el periodo pegado
  * al botón de tema. El control de periodo es el que más se usa de toda la
@@ -21,34 +21,36 @@
  */
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { BookOpenText, MoonStar, PencilLine, Sun, type LucideIcon } from 'lucide-react'
 import { useCallback, useSyncExternalStore } from 'react'
 
 import { cn } from '@/lib/utils'
 
-export type Vista = 'tablero' | 'captura'
+export type Vista = 'tablero' | 'plan'
 
 interface ChasisProps {
   vista: Vista
-  onCambiarVista: (v: Vista) => void
   /** Control de periodo — lo inyecta el tablero, que es quien tiene el estado. */
   controles?: React.ReactNode
+  /** De dónde salen los datos (`FuentesDeDatos`). En el móvil sube a la fila de la marca. */
+  fuentes?: React.ReactNode
   children: React.ReactNode
 }
 
 /**
  * Cada modo lleva el icono de su gesto, no el de su pantalla. El tablero se
- * LEE —es una hoja reglada, un libro de cuentas abierto— y la captura se
+ * LEE —es una hoja reglada, un libro de cuentas abierto— y el plan se
  * ESCRIBE sobre el renglón. Un gráfico de barras y un teclado dirían «qué
  * hay»; un libro y un lápiz dicen «qué vas a hacer», que es lo que se decide
  * al pulsar.
  */
-const VISTAS: Array<{ id: Vista; etiqueta: string; Icono: LucideIcon }> = [
-  { id: 'tablero', etiqueta: 'Tablero', Icono: BookOpenText },
-  { id: 'captura', etiqueta: 'Capturar datos', Icono: PencilLine },
+const VISTAS: Array<{ id: Vista; etiqueta: string; href: string; Icono: LucideIcon }> = [
+  { id: 'tablero', etiqueta: 'Tablero', href: '/', Icono: BookOpenText },
+  { id: 'plan', etiqueta: 'Plan', href: '/plan', Icono: PencilLine },
 ]
 
-export function Chasis({ vista, onCambiarVista, controles, children }: ChasisProps) {
+export function Chasis({ vista, controles, fuentes, children }: ChasisProps) {
   return (
     <div className="min-h-screen">
       <header
@@ -62,9 +64,10 @@ export function Chasis({ vista, onCambiarVista, controles, children }: ChasisPro
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
           <Marca />
 
-          {/* En móvil el botón de tema sube a la fila de la marca: en la fila
-              del periodo no cabía y empujaba la página a 498 px de ancho. */}
-          <div className="ml-auto sm:hidden in-data-embebido:hidden!">
+          {/* En móvil el tema y las fuentes suben a la fila de la marca: en la
+              fila del periodo no caben y le quitan el nombre del mes. */}
+          <div className="ml-auto flex items-center gap-2 sm:hidden in-data-embebido:hidden!">
+            {fuentes}
             <BotonTema />
           </div>
 
@@ -74,10 +77,11 @@ export function Chasis({ vista, onCambiarVista, controles, children }: ChasisPro
             style={{ backgroundColor: 'var(--regla)' }}
           />
 
-          <NavVistas vista={vista} onCambiarVista={onCambiarVista} />
+          <NavVistas vista={vista} />
 
           <div className="flex w-full items-center gap-4 sm:ml-auto sm:w-auto">
             {controles}
+            {fuentes && <div className="hidden sm:block">{fuentes}</div>}
             {/* El tema es una preferencia de la aplicación, no parte del
                 periodo: un filete lo separa de lo que sí se está mirando. */}
             {controles && (
@@ -140,22 +144,21 @@ function Marca() {
 /* ── Navegación ─────────────────────────────────────────────────────────── */
 
 /**
- * Cambia de MODO, no de sección: leer o capturar. Por eso es un control
- * segmentado —dos estados excluyentes, ambos visibles— y no el subrayado que
- * usa el raíl de secciones dentro del tablero. Tiene el dibujo de las
+ * Cambia de MODO, no de sección: leer el tablero o retocar el plan. Por eso
+ * es un control segmentado —dos estados excluyentes, ambos visibles— y no el
+ * subrayado que usa el raíl de secciones dentro del tablero. Tiene el dibujo de las
  * pestañas del plan de negocio: el activo en blanco sobre el hundido y, como
  * en su menú, el icono del sitio donde estás en carmín.
  */
-function NavVistas({ vista, onCambiarVista }: Pick<ChasisProps, 'vista' | 'onCambiarVista'>) {
+function NavVistas({ vista }: Pick<ChasisProps, 'vista'>) {
   return (
     <nav aria-label="Vistas" className="flex items-center gap-0.5 rounded-md bg-muted p-[3px]">
-      {VISTAS.map(({ id, etiqueta, Icono }) => {
+      {VISTAS.map(({ id, etiqueta, href, Icono }) => {
         const activa = id === vista
         return (
-          <button
+          <Link
             key={id}
-            type="button"
-            onClick={() => onCambiarVista(id)}
+            href={href}
             aria-current={activa ? 'page' : undefined}
             className={cn(
               // El icono pesa a la izquierda: el relleno corto de ese lado lo
@@ -175,7 +178,7 @@ function NavVistas({ vista, onCambiarVista }: Pick<ChasisProps, 'vista' | 'onCam
               className={cn('size-4 shrink-0', activa && 'text-brand')}
             />
             {etiqueta}
-          </button>
+          </Link>
         )
       })}
     </nav>

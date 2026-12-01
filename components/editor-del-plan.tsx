@@ -13,17 +13,17 @@
  * y se dice por qué.
  */
 
-import Link from 'next/link'
 import { useMemo, useState, useTransition } from 'react'
-import { ArrowLeft, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { guardarPlan } from '@/app/plan/acciones'
 import { DialogoClave } from '@/components/dialogo-clave'
+import { PlanDeNegocio } from '@/components/plan-de-negocio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { aNumero } from '@/lib/captura/borrador'
+import { aNumero } from '@/lib/plan/casilla'
 import { formatearValor } from '@/lib/comparacion'
 import { construirPeriodoMes } from '@/lib/periodos'
 import { calcularPlan, type EntradasDelPlan, type VariableDelPlan } from '@/lib/plan/calculo'
@@ -167,9 +167,11 @@ function Casilla({ valor, etiqueta, porcentaje, entero, onCambio, className }: C
 export interface EditorDelPlanProps {
   entradas: EntradasDelPlan
   procedencia: EntradasVigentes['procedencia']
+  /** El libro enlazado: de él salen las entradas sin guardar y el plan de gastos de captación. */
+  libro: { nombre: string | null; modificadoEn: string | null }
 }
 
-export function EditorDelPlan({ entradas: iniciales, procedencia }: EditorDelPlanProps) {
+export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: EditorDelPlanProps) {
   const [entradas, setEntradas] = useState(iniciales)
   // Lo último que se pudo calcular: es lo que enseña la hoja.
   const [calculables, setCalculables] = useState(iniciales)
@@ -207,14 +209,10 @@ export function EditorDelPlan({ entradas: iniciales, procedencia }: EditorDelPla
   const columnaFija = 'sticky left-0 z-10 bg-background'
 
   return (
-    <main className="mx-auto max-w-[1400px] px-6 py-8">
+    <div>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeft strokeWidth={1.5} aria-hidden="true" className="size-3.5" />
-            Tablero
-          </Link>
-          <h1 className="font-display mt-2 text-2xl leading-tight font-semibold tracking-tight">Plan de ventas</h1>
+          <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight">Plan de ventas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {guardadas === null && procedencia.tipo === 'libro'
               ? `Entradas traídas de «${procedencia.libro}». Todavía no se han guardado aquí.`
@@ -241,6 +239,13 @@ export function EditorDelPlan({ entradas: iniciales, procedencia }: EditorDelPla
           {revision.mensaje} La hoja de abajo sigue con los últimos valores válidos.
         </p>
       )}
+
+      <PlanDeNegocio
+        libro={libro.nombre}
+        modificadoEn={libro.modificadoEn}
+        // Sin plan guardado, cambiar de libro trae sus entradas y pisa lo tecleado.
+        bloqueo={entradas !== (guardadas ?? iniciales) ? 'Guarda los cambios antes de cambiar el libro.' : null}
+      />
 
       {/* Plegadas: mes a mes solo se teclean las ventas y su reparto. Las
           hipótesis se tocan de tarde en tarde. */}
@@ -384,13 +389,12 @@ export function EditorDelPlan({ entradas: iniciales, procedencia }: EditorDelPla
         abierto={pidiendoClave}
         guardando={guardando}
         error={errorDeClave}
-        cambios={0}
         titulo="Guardar el plan"
         descripcion="Escribe la contraseña de captura para guardar las entradas del plan."
         onConfirmar={guardar}
         onCancelar={() => setPidiendoClave(false)}
       />
-    </main>
+    </div>
   )
 }
 

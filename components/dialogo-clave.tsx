@@ -22,12 +22,11 @@ export interface DialogoClaveProps {
   guardando: boolean
   /** El motivo del último fallo («Contraseña incorrecta.»), o null. */
   error: string | null
-  cambios: number
   onConfirmar: (clave: string) => void
   onCancelar: () => void
-  /** Para otros usos que guardar cifras (cambiar el plan): el título, la frase y el botón. */
+  /** Qué se confirma con la contraseña. */
+  descripcion: string
   titulo?: string
-  descripcion?: string
   accion?: string
   accionEnCurso?: string
 }
@@ -36,7 +35,6 @@ export function DialogoClave({
   abierto,
   guardando,
   error,
-  cambios,
   titulo = 'Confirmar cambios',
   descripcion,
   accion = 'Guardar',
@@ -93,12 +91,7 @@ export function DialogoClave({
           <LockKeyhole strokeWidth={1.5} aria-hidden="true" className="size-5 shrink-0 text-brand" />
           {titulo}
         </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {descripcion ??
-            (cambios === 1
-              ? '1 cifra cambiada. Escribe la contraseña de captura para guardarla.'
-              : `${cambios} cifras cambiadas. Escribe la contraseña de captura para guardarlas.`)}
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">{descripcion}</p>
 
         <label htmlFor={`${id}-clave`} className="mt-5 block text-sm font-medium">
           Contraseña

@@ -25,7 +25,7 @@ import { leerEntradasGuardadas } from '@/lib/plan/entradas-guardadas'
 import { planPropio } from '@/lib/plan/propio'
 import { conQuincenas } from '@/lib/plan/quincenas'
 import { estadoDeQuincenas } from '@/lib/reales/almacen'
-import { completarQuincenas } from '@/lib/captura/totales'
+import { completarQuincenas } from '@/lib/reales/totales'
 import { totalesCalculadosEn } from '@/lib/plan/sumas'
 import { coberturaDelMes, fraccionTranscurrida, idsDeQuincenas, metasDelMes, realesDelPeriodo } from '@/lib/reales/mes'
 
@@ -93,7 +93,7 @@ const obtenerPlan = cache(async (): Promise<PlanEnCache> => {
 
 /**
  * Las quincenas guardadas, con sus totales ya calculados, una vez por
- * petición. En la base nunca hay totales (lib/captura/totales.ts): se
+ * petición. En la base nunca hay totales (lib/reales/totales.ts): se
  * completan aquí para que los reales, la meta a la fecha y la cobertura
  * vean las mismas cifras.
  */
