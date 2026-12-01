@@ -26,7 +26,7 @@ services:
       # Odoo, solo lectura, por la red odoo-lectura (su base se llama odoo-db): POST /api/sync-odoo.
       # La clave la pone despliegue/conectar-odoo.sh.
       ODOO_URL: postgres://funnel_lectura@odoo-db:5432/bastidafarina.acconerp.com
-      ODOO_LECTURA_CLAVE: ${ODOO_LECTURA_CLAVE:?falta ODOO_LECTURA_CLAVE en .env: ejecuta despliegue/conectar-odoo.sh}
+      ODOO_LECTURA_CLAVE: ${ODOO_LECTURA_CLAVE:?falta ODOO_LECTURA_CLAVE en .env (la pone despliegue/conectar-odoo.sh)}
       # Al arrancar, la app aplica las migraciones pendientes. Si fallan no queda sana y publicar.sh vuelve atrás.
       DATABASE_URL: postgresql://funnel:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}@postgres:5432/funnel
     networks:
