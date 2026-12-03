@@ -279,12 +279,17 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
         </div>
       </details>
 
-      <section aria-labelledby="titulo-hoja" className="seccion-hoja mt-8">
+      {/* La hoja se desplaza dentro de su caja, de alto la pantalla: con el
+          scroll lateral es la única forma de que los meses se queden arriba. */}
+      <section
+        aria-labelledby="titulo-hoja"
+        className="seccion-hoja mt-8 *:data-[slot=table-container]:max-h-[calc(100dvh-7rem)]"
+      >
         <h2 id="titulo-hoja" className="eyebrow">
           Plan mes a mes
         </h2>
         <Table className="mt-4 border-separate border-spacing-0 text-xs">
-          <TableHeader>
+          <TableHeader className="sticky top-0 z-20 bg-background shadow-[0_1px_0_var(--regla)]">
             <TableRow className="hover:bg-transparent">
               <TableHead className={cn(columnaFija, 'min-w-56')}>
                 <span className="sr-only">Fila</span>
