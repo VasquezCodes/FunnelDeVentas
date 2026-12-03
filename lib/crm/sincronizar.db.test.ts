@@ -31,6 +31,16 @@ describe('sincronizar', () => {
     expect(estado.ultimoDato).toBeNull()
   })
 
+  it('el plan lee lo sincronizado en lectura.embudo, una fila por quincena e indicador', async () => {
+    await sincronizar({ leer: leerUna, hoy: '2026-11-30' })
+    const filas = await sql()<{ quincena: string; indicador: string; valor: string }[]>`
+      select quincena, indicador, valor from lectura.embudo where indicador like 'llamadas%' and valor > 0 order by indicador`
+    expect(filas).toEqual([
+      { quincena: '2026-11-Q2', indicador: 'llamadas', valor: '1' },
+      { quincena: '2026-11-Q2', indicador: 'llamadas.publicidad', valor: '1' },
+    ])
+  })
+
   it('si la lectura falla, no toca quincenas_crm y guarda el error', async () => {
     await sql()`insert into quincenas_crm (id, valores) values ('2026-11-Q1', '{"discoveries": 4}')`
     await expect(sincronizar({ leer: async () => { throw new Error('HighLevel respondió 500') } })).rejects.toThrow()
