@@ -59,6 +59,13 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}
     volumes:
       - datos:/var/lib/postgresql
+    # En funnel-lectura la lee el plan de negocio, solo el esquema lectura y con su usuario (conectar-funnel.sh del
+    # plan). El alias lleva el entorno porque producción y pruebas comparten esa red: funnel-db y funnel-pruebas-db.
+    networks:
+      default:
+      funnel-lectura:
+        aliases:
+          - ${COMPOSE_PROJECT_NAME}-db
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "funnel", "-d", "funnel"]
       interval: 5s
@@ -77,4 +84,7 @@ volumes:
 networks:
   # La de las apps que leen Odoo (plan-negocio, control-horas…). Ya existe en la VPS; sin ella, el Compose no arranca.
   odoo-lectura:
+    external: true
+  # La de la base del funnel con el plan. La crea conectar-funnel.sh del plan; sin ella, el Compose no arranca.
+  funnel-lectura:
     external: true
