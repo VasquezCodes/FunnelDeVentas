@@ -54,19 +54,7 @@
  */
 
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  Building2,
-  Handshake,
-  Mail,
-  Megaphone,
-  MoveRight,
-  FileText,
-  Radar,
-  Link2,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react'
+import { MoveRight, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { Magnet } from 'lucide-react'
 
 import {
@@ -98,29 +86,7 @@ import type { Canal, TasaDelPlan } from '@/lib/tipos'
 import { NOMBRE_CANAL, colorDeCanal } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { DetalleCanal } from '@/components/canal-individual'
-
-// ── Canales e iconos ────────────────────────────────────────────────────
-
-/**
- * Un icono por canal, elegido por cómo llega el lead: la publicidad se
- * anuncia, la prospección rastrea, el referido llega de un apretón de manos,
- * el afiliado por una red que reparte, el contenido por algo que se publica,
- * la newsletter por correo y el interno desde dentro de la casa.
- *
- * Están los siete y no solo los que hoy llevan cifra: el icono es la segunda
- * señal de identidad del canal —la primera es el color— y en un tramo
- * estrecho es la ÚNICA que cabe. Un canal sin icono sería una mancha de
- * color sin nombre.
- */
-const ICONO_CANAL: Record<Canal, LucideIcon> = {
-  publicidad: Megaphone,
-  prospeccion: Radar,
-  referidos: Handshake,
-  afiliados: Link2,
-  contenido: FileText,
-  newsletter: Mail,
-  interno: Building2,
-}
+import { ICONO_CANAL } from '@/components/iconos-canal'
 
 // ── Geometría ───────────────────────────────────────────────────────────
 // Píxeles CSS reales: el SVG se dibuja a 1:1 con el ancho medido.

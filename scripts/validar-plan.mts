@@ -63,7 +63,7 @@ console.log(`Hoja: ${plan.meses.length} meses desde ${mesId(plan.meses[0])}, ${p
 // ── 2. Lo que ve el tablero ───────────────────────────────────────────────
 const antes = distintas
 const delLibro = planDelLibro(libro)
-const propio = planPropio(entradas, libro.hoja)
+const propio = planPropio([{ desde: entradas.mesInicial, entradas }], libro.hoja)
 const metasDe = (p: PlanLeido) => new Map(p.metas.map((m) => [`${m.indicadorId} ${m.periodoId}`, m.valor]))
 const tasasDe = (p: PlanLeido) => new Map(p.tasas.map((t) => [t.id, t.plan ?? Number.NaN]))
 

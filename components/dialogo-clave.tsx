@@ -26,6 +26,8 @@ export interface DialogoClaveProps {
   onCancelar: () => void
   /** Qué se confirma con la contraseña. */
   descripcion: string
+  /** Lo que se pregunta además de la contraseña, entre la descripción y el campo. */
+  children?: React.ReactNode
   titulo?: string
   accion?: string
   accionEnCurso?: string
@@ -41,6 +43,7 @@ export function DialogoClave({
   accionEnCurso = 'Guardando…',
   onConfirmar,
   onCancelar,
+  children,
 }: DialogoClaveProps) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const campo = useRef<HTMLInputElement>(null)
@@ -92,6 +95,7 @@ export function DialogoClave({
           {titulo}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">{descripcion}</p>
+        {children}
 
         <label htmlFor={`${id}-clave`} className="mt-5 block text-sm font-medium">
           Contraseña

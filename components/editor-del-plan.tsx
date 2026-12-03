@@ -5,8 +5,9 @@
  *
  * Arriba lo que se teclea —las ventas de cada mes y su reparto por canal— y
  * debajo la hoja calculada, con las filas y el orden de la hoja «Plan de
- * Ventas» del libro. Las hipótesis (tasas, precios, churn) van plegadas. El cálculo corre aquí, en el navegador,
- * a cada tecla: es una función pura y son unos pocos miles de números.
+ * Ventas» del libro. Las hipótesis (tasas, precios, churn) van dibujadas
+ * aparte (`HipotesisDelPlan`). El cálculo corre aquí, en el navegador, a
+ * cada tecla: es una función pura y son unos pocos miles de números.
  *
  * Una casilla vacía vale cero, como en el libro. Si lo tecleado no se puede
  * calcular (una tasa a cero), la hoja se queda con lo último que sí se podía
@@ -18,98 +19,28 @@ import { TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { guardarPlan } from '@/app/plan/acciones'
+import { Casilla, comoTexto } from '@/components/casilla-del-plan'
 import { DialogoClave } from '@/components/dialogo-clave'
+import { HipotesisDelPlan } from '@/components/hipotesis-del-plan'
 import { PlanDeNegocio } from '@/components/plan-de-negocio'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { aNumero } from '@/lib/plan/casilla'
 import { formatearValor } from '@/lib/comparacion'
 import { construirPeriodoMes } from '@/lib/periodos'
-import { calcularPlan, type EntradasDelPlan, type VariableDelPlan } from '@/lib/plan/calculo'
+import { calcularPlan, type EntradasDelPlan, type MesDelPlan } from '@/lib/plan/calculo'
 import type { EntradasVigentes } from '@/lib/plan/entradas-guardadas'
 import { limpiarEntradas } from '@/lib/plan/entradas-validas'
+import {
+  antesDe,
+  componerPlan,
+  desdePropuesto,
+  mesesDe,
+  mismoMes,
+  primerMesCambiado,
+  type VersionDelPlan,
+} from '@/lib/plan/versiones'
 import { CANALES, NOMBRE_CANAL } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
-
-type Formato = 'porcentaje' | 'moneda' | 'numero'
-
-/** Las variables, agrupadas y con el nombre que tienen en la hoja «Variables». */
-const GRUPOS: Array<{ titulo: string; variables: Array<[VariableDelPlan, string, Formato]> }> = [
-  {
-    titulo: 'Embudo',
-    variables: [
-      ['CVR_Llamada', 'Tasa de conversión a llamada', 'porcentaje'],
-      ['CVR_Cualificación', 'Tasa de cualificación (discovery)', 'porcentaje'],
-      ['CVR_Propuestas', 'Tasa de propuestas', 'porcentaje'],
-      ['CVR_Cierre', 'Tasa de cierre', 'porcentaje'],
-    ],
-  },
-  {
-    titulo: 'Publicidad',
-    variables: [
-      ['CVR_LinkCTR', 'Link CTR', 'porcentaje'],
-      ['CVR_Publicidad', 'CVR Publicidad', 'porcentaje'],
-      ['CPM', 'CPM', 'moneda'],
-    ],
-  },
-  { titulo: 'Prospección', variables: [['CVR_Prospección', 'CVR Prospección', 'porcentaje']] },
-  {
-    titulo: 'Referidos',
-    variables: [
-      ['CVR_Referidos', 'CVR Referidos', 'porcentaje'],
-      ['CVR_Referidos_Reactiv', 'Contactos por reactivación', 'numero'],
-    ],
-  },
-  {
-    titulo: 'Afiliados',
-    variables: [
-      ['CVR_Afiliados', 'CVR Afiliados', 'porcentaje'],
-      ['CVR_Afiliados_Reactiv', 'Contactos por reactivación', 'numero'],
-    ],
-  },
-  {
-    titulo: 'Contenido',
-    variables: [
-      ['CVR_Contenido', 'CVR Contenido', 'porcentaje'],
-      ['CVR_VisitasContenidoLargo', 'Visitas por contenido largo', 'numero'],
-    ],
-  },
-  {
-    titulo: 'Newsletter',
-    variables: [
-      ['CVR_Newsletter', 'CVR Newsletter', 'porcentaje'],
-      ['CVR_Apertura', 'CVR Apertura', 'porcentaje'],
-    ],
-  },
-  {
-    titulo: 'Precios',
-    variables: [
-      ['Setup', 'Setup FLECHA', 'moneda'],
-      ['Mensualidad', 'Mensualidad FLECHA', 'moneda'],
-      ['SetupARCO', 'Setup ARCO', 'moneda'],
-      ['MensualidadARCO', 'Mensualidad ARCO', 'moneda'],
-    ],
-  },
-  {
-    titulo: 'Recurrencia',
-    variables: [
-      ['Churn', 'Churn FLECHA', 'porcentaje'],
-      ['ARCOCada', '1 venta ARCO cada… ventas FLECHA', 'numero'],
-      ['OtrosIngresos', 'Otros ingresos, sobre ARCO + FLECHA', 'porcentaje'],
-      ['OtrosIngresosComisión', 'Comisión de ventas en otros ingresos', 'porcentaje'],
-    ],
-  },
-  {
-    titulo: 'Mes anterior al plan',
-    variables: [
-      ['Mens_Anterior', 'Mensualidades FLECHA', 'numero'],
-      ['Setup_Anterior', 'Ventas FLECHA', 'numero'],
-      ['MensARCO_Anterior', 'Mensualidades ARCO', 'numero'],
-      ['SetupARCO_Anterior', 'Ventas ARCO', 'numero'],
-    ],
-  },
-]
 
 /** El rótulo que abre cada bloque de la hoja, por la fila con la que empieza. */
 const BLOQUES: Record<string, string> = {
@@ -123,72 +54,47 @@ const BLOQUES: Record<string, string> = {
   'FLECHA Mensualidad': 'Euros',
 }
 
-const SUFIJO: Record<Formato, string> = { porcentaje: '%', moneda: '€', numero: '' }
-
-/** Hasta cuatro decimales: un reparto de un tercio es 33,3333 %. */
-const PATRON_DECIMAL = /^\d*(?:[.,]\d{0,4})?$/
-const PATRON_ENTERO = /^\d*$/
-
-const comoTexto = (valor: number) => String(Number(valor.toFixed(4))).replace('.', ',')
-
-interface CasillaProps {
-  valor: number
-  etiqueta: string
-  /** El valor es una fracción y se teclea en puntos: 0,65 ↔ «65». */
-  porcentaje?: boolean
-  entero?: boolean
-  onCambio: (valor: number) => void
-  className?: string
-}
-
-/**
- * Una casilla numérica. Guarda como texto lo que se teclea —«0,» es un estado
- * real a medio escribir— y sube el número a cada cambio.
- */
-function Casilla({ valor, etiqueta, porcentaje, entero, onCambio, className }: CasillaProps) {
-  const [texto, setTexto] = useState(() => comoTexto(porcentaje ? valor * 100 : valor))
-  return (
-    <Input
-      inputMode={entero ? 'numeric' : 'decimal'}
-      aria-label={etiqueta}
-      value={texto}
-      onChange={(evento) => {
-        const nuevo = evento.target.value
-        if (!(entero ? PATRON_ENTERO : PATRON_DECIMAL).test(nuevo)) return
-        setTexto(nuevo)
-        const numero = aNumero(nuevo) ?? 0
-        onCambio(porcentaje ? numero / 100 : numero)
-      }}
-      // Se escribe sobre el renglón: solo la raya de abajo marca la casilla,
-      // y con el 3:1 del contorno de campos. Una rejilla de cajas cansa.
-      className={cn(
-        'cifra h-8 rounded-none rounded-t-[4px] border-0 border-b bg-card px-2 text-right md:text-[0.8125rem] dark:bg-card',
-        'hover:border-foreground focus-visible:border-brand',
-        valor === 0 && 'text-muted-foreground',
-        className,
-      )}
-    />
-  )
-}
-
 export interface EditorDelPlanProps {
   entradas: EntradasDelPlan
   procedencia: EntradasVigentes['procedencia']
   /** El libro enlazado: de él salen las entradas sin guardar y el plan de gastos de captación. */
   libro: { nombre: string | null; modificadoEn: string | null }
+  /** Las versiones guardadas: cada mes de la hoja se enseña con la que lo rige. */
+  versiones: VersionDelPlan[]
+  /** El mes en curso: desde él rige, si no se dice otra cosa, un cambio de hipótesis. */
+  hoy: MesDelPlan
 }
 
-export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: EditorDelPlanProps) {
+export function EditorDelPlan({ entradas: iniciales, procedencia, libro, versiones, hoy }: EditorDelPlanProps) {
   const [entradas, setEntradas] = useState(iniciales)
   // Lo último que se pudo calcular: es lo que enseña la hoja.
   const [calculables, setCalculables] = useState(iniciales)
   const [guardadas, setGuardadas] = useState(procedencia.tipo === 'guardadas' ? iniciales : null)
   const [pidiendoClave, setPidiendoClave] = useState(false)
   const [errorDeClave, setErrorDeClave] = useState<string | null>(null)
+  // El mes desde el que rige el cambio, elegido al guardar. Hasta entonces, el propuesto.
+  const [desdeElegido, setDesdeElegido] = useState<MesDelPlan | null>(null)
   const [guardando, iniciarGuardado] = useTransition()
 
   const revision = useMemo(() => limpiarEntradas(entradas), [entradas])
-  const plan = useMemo(() => calcularPlan(calculables), [calculables])
+  const ultima = versiones.at(-1)?.entradas
+  const propuesto = useMemo(() => (ultima ? desdePropuesto(ultima, entradas, hoy) : null), [ultima, entradas, hoy])
+  // Sin versiones guardadas no hay pasado que conservar: rige desde el primer mes.
+  const desde = ultima ? (desdeElegido ?? propuesto) : entradas.mesInicial
+  // La hoja enseña lo que quedaría al guardar: los meses de antes de `desde`, con su versión.
+  const plan = useMemo(
+    () =>
+      versiones.length === 0
+        ? calcularPlan(calculables)
+        : componerPlan([...versiones, { desde, entradas: calculables }], mesesDe(calculables)),
+    [versiones, calculables, desde],
+  )
+  // Ventas o reparto cambiados antes de `desde`: con ese mes no se guardarían.
+  const perdido = useMemo(() => {
+    if (!ultima || !desde) return null
+    const primero = primerMesCambiado(ultima, entradas)
+    return primero && antesDe(primero, desde) ? primero : null
+  }, [ultima, entradas, desde])
   const meses = useMemo(() => plan.meses.map(({ anio, mes }) => construirPeriodoMes(anio, mes)), [plan.meses])
 
   const cambiar = (siguientes: EntradasDelPlan) => {
@@ -200,9 +106,10 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
 
   const guardar = (clave: string) =>
     iniciarGuardado(async () => {
-      const resultado = await guardarPlan({ entradas, clave })
+      const resultado = await guardarPlan({ entradas, desde, clave })
       if (resultado.ok) {
         setGuardadas(entradas)
+        setDesdeElegido(null)
         setPidiendoClave(false)
         toast.success('Plan guardado')
       } else if (resultado.motivo === 'clave') {
@@ -230,7 +137,7 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
         </div>
         <Button
           size="lg"
-          disabled={!revision.ok || guardadas === entradas || guardando}
+          disabled={!revision.ok || guardadas === entradas || !desde || guardando}
           onClick={() => {
             setErrorDeClave(null)
             setPidiendoClave(true)
@@ -254,37 +161,16 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
         bloqueo={entradas !== (guardadas ?? iniciales) ? 'Guarda los cambios antes de cambiar el libro.' : null}
       />
 
-      {/* Plegadas: mes a mes solo se teclean las ventas y su reparto. Las
-          hipótesis se tocan de tarde en tarde. */}
-      <details className="seccion-hoja mt-8">
-        <summary className="eyebrow cursor-pointer">Hipótesis del plan: tasas, precios y churn</summary>
-        <div className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {GRUPOS.map((grupo) => (
-            <fieldset key={grupo.titulo} className="min-w-0">
-              <legend className="text-sm font-medium">{grupo.titulo}</legend>
-              <div className="mt-2 space-y-1.5">
-                {grupo.variables.map(([id, nombre, formato]) => (
-                  <label key={id} className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                    <span className="min-w-0">{nombre}</span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      <Casilla
-                        valor={entradas.variables[id]}
-                        etiqueta={`${grupo.titulo}: ${nombre}`}
-                        porcentaje={formato === 'porcentaje'}
-                        onCambio={(valor) => cambiar({ ...entradas, variables: { ...entradas.variables, [id]: valor } })}
-                        className="w-20"
-                      />
-                      <span className="cifra w-3" aria-hidden="true">
-                        {SUFIJO[formato]}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ))}
-        </div>
-      </details>
+      <HipotesisDelPlan
+        variables={entradas.variables}
+        mesAnterior={
+          construirPeriodoMes(
+            entradas.mesInicial.mes === 1 ? entradas.mesInicial.anio - 1 : entradas.mesInicial.anio,
+            entradas.mesInicial.mes === 1 ? 12 : entradas.mesInicial.mes - 1,
+          ).etiqueta
+        }
+        onCambio={(variable, valor) => cambiar({ ...entradas, variables: { ...entradas.variables, [variable]: valor } })}
+      />
 
       {/* La hoja se desplaza dentro de su caja, de alto la pantalla: con el
           scroll lateral es la única forma de que los meses se queden arriba. */}
@@ -415,10 +301,52 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
         guardando={guardando}
         error={errorDeClave}
         titulo="Guardar el plan"
-        descripcion="Escribe la contraseña de captura para guardar las entradas del plan."
+        descripcion={
+          ultima
+            ? 'Elige desde qué mes rige el cambio. Los meses anteriores se quedan con el plan que tenían.'
+            : 'Escribe la contraseña de captura para guardar las entradas del plan.'
+        }
         onConfirmar={guardar}
-        onCancelar={() => setPidiendoClave(false)}
-      />
+        onCancelar={() => {
+          setDesdeElegido(null)
+          setPidiendoClave(false)
+        }}
+      >
+        {ultima && desde && (
+          <>
+            <label htmlFor="desde-del-cambio" className="mt-5 block text-sm font-medium">
+              Rige desde
+            </label>
+            {/* Nativo y no el Select de la casa: el diálogo vive en la capa
+                superior del navegador y un desplegable en portal quedaría debajo. */}
+            <select
+              id="desde-del-cambio"
+              value={`${desde.anio}-${desde.mes}`}
+              disabled={guardando}
+              onChange={(evento) => {
+                const [anio, mes] = evento.target.value.split('-').map(Number)
+                setDesdeElegido({ anio, mes })
+              }}
+              className="mt-1.5 h-10 w-full cuenco-s border bg-card px-3 text-sm"
+              style={{ borderColor: 'var(--input)' }}
+            >
+              {mesesDe(entradas).map((m) => (
+                <option key={`${m.anio}-${m.mes}`} value={`${m.anio}-${m.mes}`}>
+                  {construirPeriodoMes(m.anio, m.mes).etiqueta}
+                  {propuesto && mismoMes(m, propuesto) ? ' (propuesto)' : ''}
+                </option>
+              ))}
+            </select>
+            {perdido && (
+              <p className="mt-2 flex items-start gap-1.5 text-xs" style={{ color: 'var(--estado-alerta)' }}>
+                <TriangleAlert strokeWidth={1.5} aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+                Has cambiado {construirPeriodoMes(perdido.anio, perdido.mes).etiqueta}: rigiendo desde un mes posterior,
+                ese cambio no se guarda.
+              </p>
+            )}
+          </>
+        )}
+      </DialogoClave>
     </div>
   )
 }

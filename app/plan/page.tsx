@@ -47,6 +47,10 @@ export default async function PaginaDelPlan() {
     )
   }
 
+  // Como el resto de la aplicación, el día en UTC.
+  const [anio, mes] = new Date().toISOString().slice(0, 7).split('-').map(Number)
+  const hoy = { anio, mes }
+
   // Si el libro no se puede leer, la pantalla sigue: desde aquí se cambia.
   const [libro, version] = await Promise.all([
     procedenciaDelPlan().catch(() => null),
@@ -64,6 +68,8 @@ export default async function PaginaDelPlan() {
         entradas={vigentes.entradas}
         procedencia={vigentes.procedencia}
         libro={{ nombre: libro?.libro ?? null, modificadoEn: libro?.modificadoEn ?? null }}
+        versiones={vigentes.versiones}
+        hoy={hoy}
       />
     </Chasis>
   )

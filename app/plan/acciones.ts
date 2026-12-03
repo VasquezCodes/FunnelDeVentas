@@ -7,9 +7,10 @@
 
 import { revalidatePath } from 'next/cache'
 
-import { guardarEntradas } from '@/lib/plan/entradas-guardadas'
+import { guardarVersion } from '@/lib/plan/entradas-guardadas'
 import { limpiarEntradas } from '@/lib/plan/entradas-validas'
 import { limpiarEnlace } from '@/lib/plan/enlace-valido'
+import { mesesDe, mismoMes } from '@/lib/plan/versiones'
 import { leerPlan } from '@/lib/plan/excel'
 import { descargarLibro } from '@/lib/plan/graph'
 import { guardarEnlace } from '@/lib/reales/almacen'
@@ -19,7 +20,12 @@ export type ResultadoGuardarPlan =
   | { ok: true }
   | { ok: false; motivo: 'clave' | 'datos' | 'servidor'; mensaje: string }
 
-export async function guardarPlan(entrada: { entradas: unknown; clave: string }): Promise<ResultadoGuardarPlan> {
+/** Guarda una versión del plan que rige desde `desde`: los meses anteriores se quedan como estaban. */
+export async function guardarPlan(entrada: {
+  entradas: unknown
+  desde: unknown
+  clave: string
+}): Promise<ResultadoGuardarPlan> {
   if (!(await claveDeCapturaCorrecta(entrada?.clave))) {
     return { ok: false, motivo: 'clave', mensaje: 'Contraseña incorrecta.' }
   }
@@ -27,8 +33,12 @@ export async function guardarPlan(entrada: { entradas: unknown; clave: string })
   const limpias = limpiarEntradas(entrada.entradas)
   if (!limpias.ok) return { ok: false, motivo: 'datos', mensaje: limpias.mensaje }
 
+  const pedido = entrada.desde as { anio?: unknown; mes?: unknown } | null
+  const desde = mesesDe(limpias.entradas).find((m) => mismoMes(m, { anio: Number(pedido?.anio), mes: Number(pedido?.mes) }))
+  if (!desde) return { ok: false, motivo: 'datos', mensaje: 'El mes desde el que rige el cambio no está en el plan.' }
+
   try {
-    await guardarEntradas(limpias.entradas)
+    await guardarVersion(limpias.entradas, desde)
   } catch (error) {
     console.error('[plan] No se pudieron guardar las entradas', error)
     return {

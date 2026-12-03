@@ -22,7 +22,7 @@ const hojaDelLibro: HojaDelPlan = {
 }
 
 describe('planPropio', () => {
-  const plan = planPropio(entradas, hojaDelLibro)
+  const plan = planPropio([{ desde: entradas.mesInicial, entradas }], hojaDelLibro)
   const meta = (indicadorId: string, periodoId: string) =>
     plan.metas.find((m) => m.indicadorId === indicadorId && m.periodoId === periodoId)?.valor
 

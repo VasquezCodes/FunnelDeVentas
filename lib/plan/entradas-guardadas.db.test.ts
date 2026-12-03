@@ -1,33 +1,40 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { migrar, sql } from '@/lib/db'
-import { entradasVigentes, guardarEntradas } from '@/lib/plan/entradas-guardadas'
+import type { EntradasDelPlan } from '@/lib/plan/calculo'
+import { entradasVigentes, guardarVersion, leerVersiones } from '@/lib/plan/entradas-guardadas'
 
 import libro0926 from './calculo.0926.json'
 
-const { entradas } = libro0926
+const entradas = libro0926.entradas as EntradasDelPlan
 
 beforeEach(async () => {
   await migrar()
   await sql()`truncate configuracion`
 })
 
-describe('entradas del plan en Postgres', () => {
-  it('lo que se guarda es lo que se usa', async () => {
-    await guardarEntradas(entradas)
-    const vigentes = await entradasVigentes()
-    expect(vigentes.entradas).toEqual(entradas)
-    expect(vigentes.procedencia.tipo).toBe('guardadas')
-  })
-
-  it('guardar otra vez reemplaza lo anterior', async () => {
-    await guardarEntradas(entradas)
+describe('versiones del plan en Postgres', () => {
+  it('cada guardado añade una versión con su mes de inicio', async () => {
+    await guardarVersion(entradas, entradas.mesInicial)
     const otras = { ...entradas, meses: entradas.meses.slice(0, 3) }
-    await guardarEntradas(otras)
-    expect((await entradasVigentes()).entradas).toEqual(otras)
+    await guardarVersion(otras, { anio: 2026, mes: 10 })
+
+    const versiones = await leerVersiones()
+    expect(versiones?.map((v) => v.desde)).toEqual([entradas.mesInicial, { anio: 2026, mes: 10 }])
+
+    const vigentes = await entradasVigentes()
+    expect(vigentes.procedencia.tipo).toBe('guardadas')
+    // Lo que se edita es la última, con el histórico abierto desde enero.
+    expect(vigentes.entradas.mesInicial).toEqual({ anio: 2026, mes: 1 })
+    expect(vigentes.entradas.meses.slice(-3)).toEqual(otras.meses)
   })
 
-  it('con unas entradas guardadas que no valen, lo dice en vez de calcular con ellas', async () => {
+  it('unas entradas sueltas de antes cuentan como una versión desde su primer mes', async () => {
+    await sql()`insert into configuracion (clave, valor) values ('entradas-del-plan', ${sql().json(entradas as never)})`
+    expect((await leerVersiones())?.map((v) => v.desde)).toEqual([entradas.mesInicial])
+  })
+
+  it('con algo guardado que no vale, lo dice en vez de calcular con ello', async () => {
     await sql()`insert into configuracion (clave, valor) values ('entradas-del-plan', ${sql().json({ meses: [] })})`
     await expect(entradasVigentes()).rejects.toThrow(/no se pueden leer/)
   })
