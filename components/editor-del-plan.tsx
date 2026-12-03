@@ -159,7 +159,14 @@ function Casilla({ valor, etiqueta, porcentaje, entero, onCambio, className }: C
         const numero = aNumero(nuevo) ?? 0
         onCambio(porcentaje ? numero / 100 : numero)
       }}
-      className={cn('cifra h-7 px-1.5 text-right md:text-xs', className)}
+      // Se escribe sobre el renglón: solo la raya de abajo marca la casilla,
+      // y con el 3:1 del contorno de campos. Una rejilla de cajas cansa.
+      className={cn(
+        'cifra h-8 rounded-none rounded-t-[4px] border-0 border-b bg-card px-2 text-right md:text-[0.8125rem] dark:bg-card',
+        'hover:border-foreground focus-visible:border-brand',
+        valor === 0 && 'text-muted-foreground',
+        className,
+      )}
     />
   )
 }
@@ -288,17 +295,21 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
         <h2 id="titulo-hoja" className="eyebrow">
           Plan mes a mes
         </h2>
-        <Table className="mt-4 border-separate border-spacing-0 text-xs">
+        <Table className="mt-4 border-separate border-spacing-0 text-[0.8125rem]">
           <TableHeader className="sticky top-0 z-20 bg-background shadow-[0_1px_0_var(--regla)]">
             <TableRow className="hover:bg-transparent">
               <TableHead className={cn(columnaFija, 'min-w-56')}>
                 <span className="sr-only">Fila</span>
               </TableHead>
-              {meses.map((mes) => (
-                <TableHead key={mes.id} className="min-w-20 text-right text-xs font-medium text-muted-foreground">
-                  {mes.etiquetaCorta}
-                </TableHead>
-              ))}
+              {meses.map((mes) => {
+                // «Abr 2026»: el mes es lo que se busca; el año, contexto.
+                const [nombre, anio] = mes.etiquetaCorta.split(' ')
+                return (
+                  <TableHead key={mes.id} className="h-11 min-w-22 text-right font-medium">
+                    {nombre} <span className="font-normal text-muted-foreground">{anio}</span>
+                  </TableHead>
+                )
+              })}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -306,7 +317,7 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
               Lo que se teclea
             </Rotulo>
             <TableRow className="hover:bg-transparent">
-              <TableHead scope="row" className={cn(columnaFija, 'h-9 text-xs')}>
+              <TableHead scope="row" className={cn(columnaFija, 'h-10')}>
                 Ventas FLECHA
               </TableHead>
               {entradas.meses.map((mes, k) => (
@@ -322,7 +333,7 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
             </TableRow>
             {CANALES.map((canal) => (
               <TableRow key={canal} className="hover:bg-transparent">
-                <TableHead scope="row" className={cn(columnaFija, 'h-9 pl-6 text-xs font-normal text-muted-foreground')}>
+                <TableHead scope="row" className={cn(columnaFija, 'h-10 pl-6 font-normal text-muted-foreground')}>
                   {NOMBRE_CANAL[canal]} (%)
                 </TableHead>
                 {entradas.meses.map((mes, k) => (
@@ -338,7 +349,7 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
               </TableRow>
             ))}
             <TableRow className="hover:bg-transparent">
-              <TableHead scope="row" className={cn(columnaFija, 'h-9 pl-6 text-xs font-normal text-muted-foreground')}>
+              <TableHead scope="row" className={cn(columnaFija, 'h-10 pl-6 font-normal text-muted-foreground')}>
                 Sin repartir
               </TableHead>
               {entradas.meses.map((mes, k) => {
@@ -347,7 +358,7 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
                 return (
                   <TableCell
                     key={k}
-                    className="cifra px-2.5 text-right"
+                    className={cn('cifra px-2.5 text-right', cuadra && 'text-muted-foreground')}
                     style={cuadra ? undefined : { color: 'var(--estado-alerta)' }}
                   >
                     {cuadra ? '0 %' : `${comoTexto(resto * 100)} %`}
@@ -364,12 +375,17 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
                     {BLOQUES[id]}
                   </Rotulo>
                 ),
-                <TableRow key={id} className="hover:bg-muted/40">
+                // Raya fina entre filas para seguir una fila de punta a punta, y
+                // al pasar el ratón se marca entera, nombre incluido.
+                <TableRow
+                  key={id}
+                  className="hover:bg-transparent *:border-b *:border-(--regla-fina) [&:hover>*]:bg-muted"
+                >
                   <TableHead
                     scope="row"
                     className={cn(
                       columnaFija,
-                      'h-8 text-xs',
+                      'h-9',
                       fila.canal ? 'pl-6 font-normal text-muted-foreground' : 'font-medium',
                     )}
                   >
@@ -378,7 +394,11 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
                   {fila.valores.map((valor, k) => (
                     <TableCell
                       key={k}
-                      className={cn('cifra px-2.5 py-1.5 text-right', fila.canal ? 'text-muted-foreground' : 'font-medium')}
+                      // Los ceros en gris: lo que hay se lee primero.
+                      className={cn(
+                        'cifra px-2.5 py-1.5 text-right',
+                        valor === 0 ? 'text-muted-foreground' : !fila.canal && 'font-medium',
+                      )}
                     >
                       {formatearValor(valor, fila.unidad)}
                     </TableCell>
@@ -407,7 +427,7 @@ export function EditorDelPlan({ entradas: iniciales, procedencia, libro }: Edito
 function Rotulo({ columnas, className, children }: { columnas: number; className?: string; children: React.ReactNode }) {
   return (
     <TableRow className="hover:bg-transparent">
-      <TableHead scope="colgroup" colSpan={columnas} className="h-auto p-0 pt-5 pb-1">
+      <TableHead scope="colgroup" colSpan={columnas} className="h-auto p-0 pt-7 pb-1.5">
         <span className={cn('eyebrow inline-block px-2', className)}>{children}</span>
       </TableHead>
     </TableRow>
