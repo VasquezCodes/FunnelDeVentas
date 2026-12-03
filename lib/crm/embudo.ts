@@ -62,12 +62,42 @@ function eventosDeVenta(o: Oportunidad): [Etapa, number][] {
   return eventos
 }
 
-export function contarEmbudo(entrada: Embudo, hoy: string): ValoresPorQuincena {
+/** La primera oportunidad de cada contacto en «1.2 Leads por campañas»: de ahí hereda el canal una de «2.». */
+function primerasEn12(entrada: Embudo): (contactId: string) => Oportunidad | undefined {
   const primeraEn12 = new Map<string, Oportunidad>()
   for (const o of [...entrada.p12].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
     if (!primeraEn12.has(o.contactId)) primeraEn12.set(o.contactId, o)
   }
-  const buscarPrimera = (contactId: string) => primeraEn12.get(contactId)
+  return (contactId) => primeraEn12.get(contactId)
+}
+
+/** Una venta del CRM con quien la cerró y su importe: el plan la lee como provisional hasta que Odoo la factura. */
+export interface VentaCrm {
+  id: string
+  /** AAAA-MM-DD (UTC). */
+  firma: string
+  tipo: 'FLECHA' | 'ARCO'
+  /** «Closer asignado»: texto libre, como lo escribió el equipo. */
+  closer: string | null
+  importe: number | null
+}
+
+/** Las ventas que cuenta el embudo (`ventas` y `ventas-arco`), una a una. */
+export function ventasDelCrm(entrada: Embudo, hoy: string): VentaCrm[] {
+  const buscarPrimera = primerasEn12(entrada)
+  const limite = Date.parse(`${hoy}T23:59:59.999Z`)
+  return entrada.p2.flatMap((o) => {
+    const firma = fechaDe(o.customFields, CAMPO.firma)
+    const tipo = tipoVenta(o)
+    if (!firma || firma > limite || (tipo !== 'FLECHA' && tipo !== 'ARCO')) return []
+    if (esDownsell(o) || canalDe(o, buscarPrimera) === 'excluir') return []
+    const closer = o.customFields?.find((c) => c.id === CAMPO.closer)?.fieldValueString?.trim() || null
+    return [{ id: o.id, firma: new Date(firma).toISOString().slice(0, 10), tipo, closer, importe: o.monetaryValue ?? null }]
+  })
+}
+
+export function contarEmbudo(entrada: Embudo, hoy: string): ValoresPorQuincena {
+  const buscarPrimera = primerasEn12(entrada)
 
   const limite = Date.parse(`${hoy}T23:59:59.999Z`)
   const conteo = new Map<string, Map<string, number>>()

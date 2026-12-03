@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { contarEmbudo } from '@/lib/crm/embudo'
+import { contarEmbudo, ventasDelCrm } from '@/lib/crm/embudo'
 import type { Oportunidad } from '@/lib/crm/tipos'
 
 const DISCOVERY_FECHA = 'E8TbhQxVUbihOhdbZdXz'
@@ -136,5 +136,36 @@ describe('reglas ajustadas con las cifras de control', () => {
     })
     expect(q['2026-11-Q1']['eleads.prospeccion']).toBe(1)
     expect(q['2026-11-Q1']['eleads.publicidad']).toBe(0)
+  })
+})
+
+describe('ventas una a una', () => {
+  const FIRMA = 'B5ltPYXTWJwmWGeqAKzR'
+  const CLOSER = 'EeWUQToR9oEKJBQqfk6w'
+  const firmada = (dia: string, parcial: Partial<Oportunidad> = {}) =>
+    op({ name: '[S.F] Cliente', monetaryValue: 9550, customFields: [{ id: FIRMA, fieldValueDate: ms(`${dia}T10:00:00Z`) }, { id: CLOSER, fieldValueString: ' Miguel Díaz Espada ' }], ...parcial })
+
+  it('cada venta del embudo va con su día de firma, su tipo, quien la cerró y su importe', () => {
+    const venta = firmada('2026-11-20')
+    expect(ventasDelCrm({ p11: [], p12: [], p2: [venta] }, HOY)).toEqual([
+      { id: venta.id, firma: '2026-11-20', tipo: 'FLECHA', closer: 'Miguel Díaz Espada', importe: 9550 },
+    ])
+  })
+
+  it('son las mismas que cuenta el embudo: ni downsells, ni firmas de después de hoy, ni sin tipo', () => {
+    const p2 = [
+      firmada('2026-11-20'),
+      firmada('2026-11-21', { name: '[DS] Cliente' }),
+      firmada('2026-12-02'),
+      firmada('2026-11-22', { name: 'Cliente' }),
+    ]
+    const ventas = ventasDelCrm({ p11: [], p12: [], p2 }, HOY)
+    expect(ventas.map((v) => v.firma)).toEqual(['2026-11-20'])
+    expect(contarEmbudo({ p11: [], p12: [], p2 }, HOY)['2026-11-Q2'].ventas).toBe(ventas.length)
+  })
+
+  it('sin closer ni importe en el CRM, quedan vacíos y no a 0', () => {
+    const venta = op({ name: '[S.F] Cliente', customFields: [{ id: FIRMA, fieldValueDate: ms('2026-11-20T10:00:00Z') }] })
+    expect(ventasDelCrm({ p11: [], p12: [], p2: [venta] }, HOY)[0]).toMatchObject({ closer: null, importe: null })
   })
 })

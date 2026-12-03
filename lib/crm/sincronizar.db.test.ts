@@ -7,7 +7,7 @@ import { leerEstadoSync } from '@/lib/reales/almacen'
 
 beforeEach(async () => {
   await migrar()
-  await sql()`truncate quincenas_crm`
+  await sql()`truncate quincenas_crm, ventas_crm`
   await sql()`update sync_estado set ultima_ok = null, ultimo_intento = null, error = null, ultimo_dato = null`
 })
 
@@ -39,6 +39,17 @@ describe('sincronizar', () => {
       { quincena: '2026-11-Q2', indicador: 'llamadas', valor: '1' },
       { quincena: '2026-11-Q2', indicador: 'llamadas.publicidad', valor: '1' },
     ])
+  })
+
+  it('el plan lee en lectura.ventas cada venta con quien la cerró y su importe', async () => {
+    const venta: Oportunidad = {
+      ...llamada, id: 'o2', name: '[S.F] Cliente', monetaryValue: 9550,
+      customFields: [{ id: 'B5ltPYXTWJwmWGeqAKzR', fieldValueDate: Date.parse('2026-11-20T10:00:00Z') }, { id: 'EeWUQToR9oEKJBQqfk6w', fieldValueString: 'Santiago Selva' }],
+    }
+    await sincronizar({ leer: async (id) => (id === '6gTqij1a8kHlRuWknkeY' ? [venta] : []), hoy: '2026-11-30' })
+    await sincronizar({ leer: async (id) => (id === '6gTqij1a8kHlRuWknkeY' ? [venta] : []), hoy: '2026-11-30' })
+    const filas = await sql()<{ firma: Date; tipo: string; closer: string; importe: string }[]>`select firma, tipo, closer, importe from lectura.ventas`
+    expect(filas.map((f) => ({ ...f, firma: f.firma.toISOString().slice(0, 10) }))).toEqual([{ firma: '2026-11-20', tipo: 'FLECHA', closer: 'Santiago Selva', importe: '9550' }])
   })
 
   it('si la lectura falla, no toca quincenas_crm y guarda el error', async () => {
