@@ -32,13 +32,16 @@ describe('entradasDelLibro', () => {
     // Cada variable en su celda, con su posición como valor: A2 = 1, A3 = 2…
     XLSX.utils.book_append_sheet(
       libro,
-      XLSX.utils.aoa_to_sheet([[serial(2026, 9)], ...VARIABLES_DEL_PLAN.map((_, i) => [i + 1])]),
+      XLSX.utils.aoa_to_sheet([[serial(2026, 9)], ...VARIABLES_DEL_PLAN.map((_, i) => [i + 1]), [100], [50]]),
       'Variables',
     )
     libro.Workbook = {
       Names: [
         { Name: 'MesActual', Ref: 'Variables!$A$1' },
         ...VARIABLES_DEL_PLAN.map((Name, i) => ({ Name, Ref: `Variables!$A$${i + 2}` })),
+        // Dos herramientas: las demás no tienen casilla y cuentan como cero.
+        { Name: 'Tools_EV_Clay', Ref: `Variables!$A$${VARIABLES_DEL_PLAN.length + 2}` },
+        { Name: 'Tools_EV_Apollo', Ref: `Variables!$A$${VARIABLES_DEL_PLAN.length + 3}` },
       ],
     }
 
@@ -57,7 +60,9 @@ describe('entradasDelLibro', () => {
       interno: 0.1,
     })
     expect(entradas.variables.CVR_Llamada).toBe(1)
-    expect(entradas.variables.MensARCO_Anterior).toBe(VARIABLES_DEL_PLAN.length)
+    expect(entradas.variables.MensARCO_Anterior).toBe(VARIABLES_DEL_PLAN.indexOf('MensARCO_Anterior') + 1)
+    // Las herramientas de prospección son la suma de las de cada aplicación.
+    expect(entradas.variables.Herramientas_Prospeccion).toBe(150)
   })
 
   it('dice qué nombres faltan en vez de calcular con huecos', () => {

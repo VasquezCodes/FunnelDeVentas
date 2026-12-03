@@ -52,6 +52,7 @@ const BLOQUES: Record<string, string> = {
   Contenido_Visitas: 'Contenido',
   Newsletter_AEmail: 'Newsletter',
   'FLECHA Mensualidad': 'Euros',
+  Gastos_Publicidad: 'Gastos de captación',
 }
 
 export interface EditorDelPlanProps {

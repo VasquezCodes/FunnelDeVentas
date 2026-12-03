@@ -370,7 +370,27 @@
    "Setup_Anterior": 3,
    "Mens_Anterior": 27,
    "SetupARCO_Anterior": 0,
-   "MensARCO_Anterior": 13
+   "MensARCO_Anterior": 13,
+   "SDRO_Leads": 1800,
+   "SDRO_Fijo": 2300,
+   "SDRO_Fijo2": 1800,
+   "SDRO_Variable": 0.05,
+   "SDRO_VariablePorVenta": 0,
+   "EO_Fijo": 200,
+   "EO_Variable": 80,
+   "EO_VariableCada": 1000,
+   "EO_NuevasCampañas": 750,
+   "EO_NuevasCampañasCada": 3,
+   "Contratación_EV": 400,
+   "Contratación_EV_MesesAntes": 2,
+   "MB_CosteMens": 146.25,
+   "Referidos_ComVenta": 500,
+   "Afiliados_ComVenta": 500,
+   "Herramientas_Prospeccion": 1866.88,
+   "Contenido_CosteMens": 558.445,
+   "Tools_EV_HypertideSetup": 1277.47,
+   "Tools_EV_HypertideSetupMeses": 12,
+   "Tools_EV_HypertideSetupFecha": 46048
   }
  },
  "esperado": {

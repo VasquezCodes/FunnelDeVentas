@@ -30,8 +30,13 @@ describe('versiones del plan en Postgres', () => {
   })
 
   it('unas entradas sueltas de antes cuentan como una versión desde su primer mes', async () => {
-    await sql()`insert into configuracion (clave, valor) values ('entradas-del-plan', ${sql().json(entradas as never)})`
-    expect((await leerVersiones())?.map((v) => v.desde)).toEqual([entradas.mesInicial])
+    // De antes de los gastos de captación: sin sus hipótesis.
+    const { SDRO_Fijo, ...sinGastos } = entradas.variables
+    const deAntes = { ...entradas, variables: sinGastos }
+    await sql()`insert into configuracion (clave, valor) values ('entradas-del-plan', ${sql().json(deAntes as never)})`
+    const versiones = await leerVersiones()
+    expect(versiones?.map((v) => v.desde)).toEqual([entradas.mesInicial])
+    expect(versiones?.[0].entradas.variables.SDRO_Fijo).toBe(SDRO_Fijo)
   })
 
   it('con algo guardado que no vale, lo dice en vez de calcular con ello', async () => {

@@ -119,6 +119,40 @@ const GRUPOS: Array<{ titulo: string; deMesAnterior?: true; variables: Array<[Va
       ['SetupARCO_Anterior', 'Ventas ARCO', 'numero'],
     ],
   },
+  // El modelo de equipos del libro. El alta de Hypertide no se enseña: es una
+  // cuota fija que se acaba en enero de 2027.
+  {
+    titulo: 'SDR de prospección',
+    variables: [
+      ['SDRO_Leads', 'Contactos que lleva un SDR al mes', 'numero'],
+      ['SDRO_Fijo', 'Fijo, sus tres primeros meses', 'moneda'],
+      ['SDRO_Fijo2', 'Fijo, después', 'moneda'],
+      ['SDRO_Variable', 'Variable, sobre el setup de sus ventas', 'porcentaje'],
+      ['SDRO_VariablePorVenta', 'Comisión por venta, sobre el setup', 'porcentaje'],
+      ['Contratación_EV', 'Coste de contratar uno', 'moneda'],
+      ['Contratación_EV_MesesAntes', 'Se contrata… meses antes', 'numero'],
+    ],
+  },
+  {
+    titulo: 'Especialista outbound',
+    variables: [
+      ['EO_Fijo', 'Fijo al mes', 'moneda'],
+      ['EO_Variable', 'Variable por cada tramo de contactos', 'moneda'],
+      ['EO_VariableCada', 'Contactos por tramo', 'numero'],
+      ['EO_NuevasCampañas', 'Nuevas campañas', 'moneda'],
+      ['EO_NuevasCampañasCada', 'Nuevas campañas cada… meses', 'numero'],
+    ],
+  },
+  {
+    titulo: 'Otros gastos de captación',
+    variables: [
+      ['Herramientas_Prospeccion', 'Herramientas de prospección al mes', 'moneda'],
+      ['MB_CosteMens', 'Media buyer al mes', 'moneda'],
+      ['Referidos_ComVenta', 'Comisión por venta de referidos', 'moneda'],
+      ['Afiliados_ComVenta', 'Comisión por venta de afiliados', 'moneda'],
+      ['Contenido_CosteMens', 'Contenido al mes (agencia SEO y Streamyard)', 'moneda'],
+    ],
+  },
 ]
 
 const SUFIJO: Record<Formato, string> = { porcentaje: '%', moneda: '€', numero: '' }

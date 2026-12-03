@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { calcularPlan } from '@/lib/plan/calculo'
 import type { HojaDelPlan } from '@/lib/plan/excel'
 import { planPropio } from '@/lib/plan/propio'
 
@@ -7,8 +8,8 @@ import libro0926 from './calculo.0926.json'
 
 const { entradas, esperado } = libro0926
 
-// Un libro que empieza un mes antes que el plan (agosto de 2026) y trae una
-// cifra de ventas que no es la del plan.
+// Un libro que empieza un mes antes que el plan (agosto de 2026) y trae
+// cifras que no son las del plan.
 const hojaDelLibro: HojaDelPlan = {
   meses: [
     { anio: 2026, mes: 8 },
@@ -36,11 +37,10 @@ describe('planPropio', () => {
     expect(meta('ingreso-total', '2026-10')).toBeCloseTo(esperado.Ingresos[1], 6)
   })
 
-  it('los gastos de captación vienen del libro, cada uno en su mes', () => {
-    expect(meta('captacion-total', '2026-09')).toBe(8642)
-    expect(meta('captacion-total', '2026-10')).toBe(9222)
-    // El libro no llega a noviembre: ese mes se queda sin meta, no a cero.
-    expect(meta('captacion-total', '2026-11')).toBeUndefined()
+  it('los gastos de captación también salen del cálculo', () => {
+    const total = calcularPlan(entradas).filas.find((f) => f.etiqueta === 'TOTAL GASTOS DE CAPTACIÓN')!.valores
+    expect(meta('captacion-total', '2026-09')).toBeCloseTo(total[0], 6)
+    expect(meta('captacion-total', '2026-09')).not.toBe(8642)
   })
 
   it('las tasas son las de las entradas', () => {

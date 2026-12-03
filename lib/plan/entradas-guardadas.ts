@@ -11,7 +11,7 @@
 import 'server-only'
 
 import { sql } from '@/lib/db'
-import type { EntradasDelPlan, MesDelPlan } from '@/lib/plan/calculo'
+import type { EntradasDelPlan, MesDelPlan, VariableDeGastos } from '@/lib/plan/calculo'
 import { entradasDelLibro } from '@/lib/plan/entradas-del-libro'
 import { limpiarEntradas } from '@/lib/plan/entradas-validas'
 import { enlaceDelPlan } from '@/lib/plan/enlace'
@@ -35,6 +35,39 @@ export interface EntradasVigentes {
 
 const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null
 
+/**
+ * Las versiones guardadas antes de que el plan calculara los gastos de
+ * captación no traen sus hipótesis: se completan con las del libro 0426, el
+ * enlazado entonces. Lo que sí traen no se toca.
+ */
+const GASTOS_DE_ANTES: Record<VariableDeGastos, number> = {
+  SDRO_Leads: 1800,
+  SDRO_Fijo: 2300,
+  SDRO_Fijo2: 1800,
+  SDRO_Variable: 0.05,
+  SDRO_VariablePorVenta: 0,
+  EO_Fijo: 200,
+  EO_Variable: 80,
+  EO_VariableCada: 1000,
+  EO_NuevasCampañas: 750,
+  EO_NuevasCampañasCada: 3,
+  Contratación_EV: 400,
+  Contratación_EV_MesesAntes: 2,
+  MB_CosteMens: 146.25,
+  Referidos_ComVenta: 500,
+  Afiliados_ComVenta: 500,
+  Herramientas_Prospeccion: 1866.88,
+  Contenido_CosteMens: 558.445,
+  Tools_EV_HypertideSetup: 1277.47,
+  Tools_EV_HypertideSetupMeses: 12,
+  Tools_EV_HypertideSetupFecha: 46048,
+}
+
+const conGastos = (entradas: unknown) =>
+  esObjeto(entradas) && esObjeto(entradas.variables)
+    ? { ...entradas, variables: { ...GASTOS_DE_ANTES, ...entradas.variables } }
+    : entradas
+
 function limpiarVersiones(valor: unknown, actualizadoEn: Date): VersionGuardada[] {
   const crudas = esObjeto(valor) && Array.isArray(valor.versiones)
     ? valor.versiones
@@ -42,7 +75,7 @@ function limpiarVersiones(valor: unknown, actualizadoEn: Date): VersionGuardada[
 
   return crudas.map((cruda: unknown, i: number) => {
     const v = esObjeto(cruda) ? cruda : {}
-    const limpias = limpiarEntradas(v.entradas)
+    const limpias = limpiarEntradas(conGastos(v.entradas))
     if (!limpias.ok) throw new Error(`Las entradas guardadas del plan no se pueden leer (versión ${i + 1}). ${limpias.mensaje}`)
     const desde = esObjeto(v.desde) ? v.desde : {}
     if (!Number.isInteger(desde.anio) || !Number.isInteger(desde.mes) || (desde.mes as number) < 1 || (desde.mes as number) > 12) {
@@ -98,7 +131,7 @@ export async function entradasVigentes(): Promise<EntradasVigentes> {
   }
 
   const { url, version } = await enlaceDelPlan()
-  const delLibro = cachearLecturaDelPlan(`entradas-del-plan:${url}|${version}`, async () => {
+  const delLibro = cachearLecturaDelPlan(`entradas-del-plan-con-gastos:${url}|${version}`, async () => {
     const { contenido, nombre } = await descargarLibro(url)
     return { entradas: entradasDelLibro(contenido), libro: nombre }
   })

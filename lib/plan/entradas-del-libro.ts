@@ -11,24 +11,55 @@ import * as XLSX from 'xlsx'
 
 import type { Canal } from '@/lib/tipos'
 import { CANALES, NOMBRE_CANAL } from '@/lib/tipos'
-import { VARIABLES_DEL_PLAN, type EntradasDelPlan, type VariableDelPlan } from '@/lib/plan/calculo'
+import { VARIABLES_DE_GASTOS, VARIABLES_DEL_PLAN, type EntradasDelPlan, type VariableDelPlan } from '@/lib/plan/calculo'
 import { anioMesDeSerial } from '@/lib/plan/excel'
 import { valoresDeNombres } from '@/lib/plan/variables'
 
 const HOJA = 'PV Input'
 const FILA_VENTAS = 'Setup (Ventas FLECHA)'
+// Donde viven las hipótesis del modelo de equipos.
+const CONDICIONES = ['E. Ventas Condiciones', 'E. Clientes Condiciones', 'E. Otros Condiciones']
+
+/** Las variables que en el libro son la suma de varias casillas con nombre. */
+const SUMAS: Partial<Record<VariableDelPlan, string[]>> = {
+  // Las de «E. Ventas Forecast», filas 101 a 114; el alta de Hypertide va aparte.
+  Herramientas_Prospeccion: [
+    'Tools_EV_Instantly',
+    'Tools_EV_Apollo',
+    'Tools_EV_ZeroBounce',
+    'Tools_EV_Hypertide',
+    'Tools_EV_Apify',
+    'Tools_EV_Bettercontact',
+    'Tools_EV_Lusha',
+    'Tools_EV_Clay',
+    'Tools_EV_ColdIQ',
+    'Tools_EV_Lemlist',
+    'Tools_EV_LinkedIn',
+    'Tools_EV_Ocean',
+    'Tools_EV_OpenAI',
+    'Tools_EV_SalesNavigator',
+  ],
+  // «E. Otros Forecast», fila 189.
+  Contenido_CosteMens: ['SEO_S_CosteAgencia', 'SEO_CS_CosteAgencia', 'SEO_C_CosteAgencia', 'Tools_EM_Streamyard'],
+}
+
+// El libro lee las casillas de gastos con N(): una vacía cuenta como cero.
+const DE_GASTOS = new Set<string>(VARIABLES_DE_GASTOS)
 
 export function entradasDelLibro(contenido: ArrayBuffer): EntradasDelPlan {
-  const libro = XLSX.read(contenido, { cellFormula: false, cellStyles: false, sheets: [HOJA, 'Variables'] })
+  const libro = XLSX.read(contenido, { cellFormula: false, cellStyles: false, sheets: [HOJA, 'Variables', ...CONDICIONES] })
   const hoja = libro.Sheets[HOJA]
   if (!hoja) throw new Error(`El libro no tiene la hoja «${HOJA}».`)
 
   // ── Variables ─────────────────────────────────────────────────────────
   const nombres = valoresDeNombres(libro)
-  const faltan = [...VARIABLES_DEL_PLAN, 'MesActual'].filter((n) => !nombres.has(n))
+  const faltan = [...VARIABLES_DEL_PLAN, 'MesActual'].filter((n) => !DE_GASTOS.has(n) && !nombres.has(n))
   if (faltan.length > 0) throw new Error(`Al libro le faltan estos nombres definidos: ${faltan.join(', ')}.`)
 
-  const variables = Object.fromEntries(VARIABLES_DEL_PLAN.map((n) => [n, nombres.get(n)])) as Record<VariableDelPlan, number>
+  const valor = (n: string) => nombres.get(n) ?? 0
+  const variables = Object.fromEntries(
+    VARIABLES_DEL_PLAN.map((n) => [n, SUMAS[n]?.reduce((suma, x) => suma + valor(x), 0) ?? valor(n)]),
+  ) as Record<VariableDelPlan, number>
   const mesInicial = anioMesDeSerial(nombres.get('MesActual')!)
   if (!mesInicial) throw new Error('«MesActual» no es una fecha.')
 

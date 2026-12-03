@@ -23,15 +23,39 @@
  *  4. Las mensualidades son las del mes anterior menos el churn, más las
  *     ventas del mes anterior. Cada `ARCOCada` ventas FLECHA hay una ARCO.
  *  5. El dinero es unidades × precio, más «otros ingresos» como porcentaje.
- *
- * ── Lo que no está ───────────────────────────────────────────────────────
- * Las filas de gastos de captación y de coste por discovery (de la 77 hacia
- * abajo en la hoja). No salen de las ventas sino del modelo de equipos:
- * sueldos, contrataciones y herramientas, en las hojas «E. … Forecast».
+ *  6. Los gastos de captación: publicidad, el equipo de prospección
+ *     (`equipoDeProspeccion`, de las hojas «E. … Forecast»), comisiones y
+ *     contenido. El libro los adelanta uno o dos meses a los leads que traen.
  */
 
 import type { Canal, Unidad } from '@/lib/tipos'
 import { CANALES, NOMBRE_CANAL } from '@/lib/tipos'
+
+/** Las hipótesis de los gastos de captación: el modelo de equipos de las hojas «E. … Forecast». */
+export const VARIABLES_DE_GASTOS = [
+  'SDRO_Leads',
+  'SDRO_Fijo',
+  'SDRO_Fijo2',
+  'SDRO_Variable',
+  'SDRO_VariablePorVenta',
+  'EO_Fijo',
+  'EO_Variable',
+  'EO_VariableCada',
+  'EO_NuevasCampañas',
+  'EO_NuevasCampañasCada',
+  'Contratación_EV',
+  'Contratación_EV_MesesAntes',
+  'MB_CosteMens',
+  'Referidos_ComVenta',
+  'Afiliados_ComVenta',
+  // Estas no son un nombre del libro sino la suma de varios (`entradasDelLibro`).
+  'Herramientas_Prospeccion',
+  'Contenido_CosteMens',
+  // El alta de Hypertide, repartida en meses desde una fecha (número de serie de Excel).
+  'Tools_EV_HypertideSetup',
+  'Tools_EV_HypertideSetupMeses',
+  'Tools_EV_HypertideSetupFecha',
+] as const
 
 /**
  * Las hipótesis del plan, con el nombre definido que tienen en el libro
@@ -71,9 +95,11 @@ export const VARIABLES_DEL_PLAN = [
   'Mens_Anterior',
   'SetupARCO_Anterior',
   'MensARCO_Anterior',
+  ...VARIABLES_DE_GASTOS,
 ] as const
 
 export type VariableDelPlan = (typeof VARIABLES_DEL_PLAN)[number]
+export type VariableDeGastos = (typeof VARIABLES_DE_GASTOS)[number]
 type Variables = Record<VariableDelPlan, number>
 
 export interface MesDelPlan {
@@ -218,6 +244,58 @@ function mensualidades(delMesAnterior: number, ventasDelMesAnterior: number[], c
   return ventasDelMesAnterior.map((ventas) => (clientes = redondear(clientes * (1 - churn)) + ventas))
 }
 
+/**
+ * Lo que cuesta el equipo de prospección cada mes («E. Ventas Forecast»,
+ * fila 133): los SDR, el especialista outbound, sus herramientas y lo que
+ * cuesta contratar.
+ */
+function equipoDeProspeccion(contactos: number[], ventas: number[], meses: MesDelPlan[], v: Variables): number[] {
+  const sdr = contactos.map((x) => Math.ceil(x / v.SDRO_Leads))
+  // El primer mes del plan no cuenta como incorporación: el equipo ya está.
+  const incorporados = sdr.map((uds, k) => (k === 0 ? 0 : Math.max(0, uds - sdr[k - 1])))
+  // Se contrata unos meses antes de que se incorporen. El especialista outbound
+  // es siempre uno (`EO_UDS` en el libro), así que nunca se contrata.
+  const antes = Math.trunc(v.Contratación_EV_MesesAntes)
+  return sdr.map((uds, k) => {
+    // Los tres primeros meses de un SDR cobra un fijo; después, otro.
+    const nuevos = Math.min(uds, incorporados.slice(Math.max(0, k - 2), k + 1).reduce((a, b) => a + b, 0))
+    const sdrEuros =
+      nuevos * v.SDRO_Fijo + (uds - nuevos) * v.SDRO_Fijo2 + ventas[k] * v.Setup * (v.SDRO_Variable + v.SDRO_VariablePorVenta)
+    const campaña = v.EO_NuevasCampañasCada > 0 && k % v.EO_NuevasCampañasCada === 0 ? v.EO_NuevasCampañas : 0
+    const eo = v.EO_Fijo + v.EO_Variable * Math.ceil(contactos[k] / v.EO_VariableCada) + campaña
+    const contratacion = (incorporados[k + antes] ?? 0) * v.Contratación_EV
+    return sdrEuros + eo + v.Herramientas_Prospeccion + altaDeHypertide(meses[k], v) + contratacion
+  })
+}
+
+/**
+ * La cuota del alta de Hypertide en un mes (`Tools_EV_HypertideSetup_EUR`):
+ * el alta se reparte en cuotas mensuales desde su fecha, y el primer y el
+ * último mes pagan por los días que les tocan.
+ */
+function altaDeHypertide({ anio, mes }: MesDelPlan, v: Variables): number {
+  const dia = 86_400_000
+  const desdeSerie = (serie: number) => new Date(Date.UTC(1899, 11, 30) + Math.floor(serie) * dia)
+  const inicio = desdeSerie(v.Tools_EV_HypertideSetupFecha)
+  const meses = Math.trunc(v.Tools_EV_HypertideSetupMeses)
+  // EDATE: el mismo día `meses` meses después, o el último del mes si no lo tiene.
+  const [a, m] = [inicio.getUTCFullYear(), inicio.getUTCMonth() + meses]
+  const fin = new Date(Date.UTC(a, m, Math.min(inicio.getUTCDate(), new Date(Date.UTC(a, m + 1, 0)).getUTCDate())))
+  const cuota = v.Tools_EV_HypertideSetup / Math.max(1, meses)
+  const primero = Date.UTC(anio, mes - 1, 1)
+  const ultimo = Date.UTC(anio, mes, 0)
+  const diasDelMes = new Date(ultimo).getUTCDate()
+
+  if (ultimo < inicio.getTime() || primero >= fin.getTime()) return 0
+  const mismoMes = (d: Date) => d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1
+  const parte = mismoMes(inicio)
+    ? (ultimo - inicio.getTime()) / dia + 1
+    : mismoMes(fin)
+      ? fin.getUTCDate() - 1
+      : diasDelMes
+  return redondear((cuota * parte) / diasDelMes, 2)
+}
+
 export function calcularPlan({ mesInicial, meses, variables: v }: EntradasDelPlan): PlanCalculado {
   const filas: FilaDelPlan[] = []
   const fila = (
@@ -299,11 +377,36 @@ export function calcularPlan({ mesInicial, meses, variables: v }: EntradasDelPla
     servicios.map((x, k) => x + otros[k]),
   )
 
-  return {
-    meses: meses.map((_, k) => {
-      const indice = mesInicial.mes - 1 + k
-      return { anio: mesInicial.anio + Math.floor(indice / 12), mes: (indice % 12) + 1 }
-    }),
-    filas,
-  }
+  const calendario = meses.map((_, k) => {
+    const indice = mesInicial.mes - 1 + k
+    return { anio: mesInicial.anio + Math.floor(indice / 12), mes: (indice % 12) + 1 }
+  })
+
+  // ── Gastos de captación ───────────────────────────────────────────────
+  // Lo que se gasta un mes es lo que piden los leads de `n` meses después;
+  // los últimos meses del plan se quedan a cero, como en el libro.
+  const serie = (clave: string) => filas.find((f) => f.clave === clave)!.valores
+  const adelantar = (valores: number[], n: number) => valores.map((_, k) => valores[k + n] ?? 0)
+  const ventasDe = (canal: Canal) => serie(`Ventas_FLECHA_${NOMBRE_CANAL[canal]}`)
+  const gastos = [
+    euros(
+      'Publicidad',
+      adelantar(serie('Publicidad_Impresiones').map((x) => (x / 1000) * v.CPM + v.MB_CosteMens), 2),
+      'Gastos_Publicidad',
+    ),
+    euros(
+      'Prospección',
+      adelantar(equipoDeProspeccion(serie('Prospeccion_Contactos'), ventasDe('prospeccion'), calendario, v), 1),
+      'Gastos_Prospeccion',
+    ),
+    euros('Referidos', por(ventasDe('referidos'), v.Referidos_ComVenta), 'Gastos_Referidos'),
+    euros('Afiliados', por(ventasDe('afiliados'), v.Afiliados_ComVenta), 'Gastos_Afiliados'),
+    euros('Contenido', adelantar(meses.map(() => v.Contenido_CosteMens), 2), 'Gastos_Contenido'),
+  ]
+  euros(
+    'TOTAL GASTOS DE CAPTACIÓN',
+    meses.map((_, k) => gastos.reduce((suma, g) => suma + g[k], 0)),
+  )
+
+  return { meses: calendario, filas }
 }

@@ -11,6 +11,9 @@ import { VARIABLES_DEL_PLAN, type EntradasDelPlan, type VariableDelPlan } from '
 
 export type ResultadoEntradas = { ok: true; entradas: EntradasDelPlan } | { ok: false; mensaje: string }
 
+/** Además de las CVR: los contactos que lleva un SDR y el tramo del variable del outbound. */
+const DIVIDEN = new Set<VariableDelPlan>(['SDRO_Leads', 'EO_VariableCada'])
+
 /** Diez años de plan. El libro trae menos de tres. */
 const MAX_MESES = 120
 
@@ -48,7 +51,9 @@ export function limpiarEntradas(dato: unknown): ResultadoEntradas {
     const valor = dato.variables[nombre]
     if (!noNegativo(valor)) return mal(`«${nombre}» tiene que ser un número, cero o más.`)
     // Todas las CVR dividen: una a cero deja el plan en infinito.
-    if (nombre.startsWith('CVR_') && valor === 0) return mal(`«${nombre}» no puede ser cero: el plan divide entre ella.`)
+    if ((nombre.startsWith('CVR_') || DIVIDEN.has(nombre)) && valor === 0) {
+      return mal(`«${nombre}» no puede ser cero: el plan divide entre ella.`)
+    }
     variables[nombre] = valor
   }
   if (variables.Churn > 1) return mal('El churn no puede pasar del 100 %.')

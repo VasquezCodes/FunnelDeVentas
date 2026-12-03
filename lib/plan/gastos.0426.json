@@ -1,0 +1,668 @@
+{
+ "entradas": {
+  "mesInicial": {
+   "anio": 2026,
+   "mes": 4
+  },
+  "meses": [
+   {
+    "ventas": 4,
+    "reparto": {
+     "publicidad": 1,
+     "prospeccion": 0,
+     "referidos": 0,
+     "afiliados": 0,
+     "contenido": 0,
+     "newsletter": 0,
+     "interno": 0
+    }
+   },
+   {
+    "ventas": 5,
+    "reparto": {
+     "publicidad": 0.6,
+     "prospeccion": 0,
+     "referidos": 0,
+     "afiliados": 0,
+     "contenido": 0.4,
+     "newsletter": 0,
+     "interno": 0
+    }
+   },
+   {
+    "ventas": 8,
+    "reparto": {
+     "publicidad": 0.5,
+     "prospeccion": 0.125,
+     "referidos": 0,
+     "afiliados": 0,
+     "contenido": 0,
+     "newsletter": 0.125,
+     "interno": 0.25
+    }
+   },
+   {
+    "ventas": 6,
+    "reparto": {
+     "publicidad": 0.16666666666666666,
+     "prospeccion": 0.6666666666666666,
+     "referidos": 0,
+     "afiliados": 0,
+     "contenido": 0,
+     "newsletter": 0,
+     "interno": 0.16666666666666666
+    }
+   },
+   {
+    "ventas": 3,
+    "reparto": {
+     "publicidad": 0.6666666666666666,
+     "prospeccion": 0.3333333333333333,
+     "referidos": 0,
+     "afiliados": 0,
+     "contenido": 0,
+     "newsletter": 0,
+     "interno": 0
+    }
+   },
+   {
+    "ventas": 5,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 8,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 8,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 6,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 8,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 8,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 10,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 12,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 14,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 16,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 16,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 5,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 16,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 18,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 20,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 20,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 22,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 24,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 26,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 28,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 30,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 30,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 30,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 5,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 32,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 40,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 40,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   },
+   {
+    "ventas": 36,
+    "reparto": {
+     "publicidad": 0.65,
+     "prospeccion": 0.2,
+     "referidos": 0.05,
+     "afiliados": 0,
+     "contenido": 0.05,
+     "newsletter": 0.01,
+     "interno": 0.04
+    }
+   }
+  ],
+  "variables": {
+   "CVR_Llamada": 0.6,
+   "CVR_Cualificación": 0.3,
+   "CVR_Propuestas": 0.5,
+   "CVR_Cierre": 0.4,
+   "CVR_LinkCTR": 0.01,
+   "CVR_Publicidad": 0.1,
+   "CPM": 20,
+   "CVR_Prospección": 0.06,
+   "CVR_Referidos": 0.2,
+   "CVR_Referidos_Reactiv": 30,
+   "CVR_Afiliados": 0.2,
+   "CVR_Afiliados_Reactiv": 50,
+   "CVR_Contenido": 0.02,
+   "CVR_VisitasContenidoLargo": 500,
+   "CVR_Newsletter": 0.02,
+   "CVR_Apertura": 0.5,
+   "Setup": 10000,
+   "Mensualidad": 2000,
+   "SetupARCO": 17500,
+   "MensualidadARCO": 3000,
+   "Churn": 0.1,
+   "ARCOCada": 30,
+   "OtrosIngresos": 0.1,
+   "OtrosIngresosComisión": 0.15,
+   "Setup_Anterior": 7,
+   "Mens_Anterior": 22,
+   "SetupARCO_Anterior": 1,
+   "MensARCO_Anterior": 15,
+   "SDRO_Leads": 1800,
+   "SDRO_Fijo": 2300,
+   "SDRO_Fijo2": 1800,
+   "SDRO_Variable": 0.05,
+   "SDRO_VariablePorVenta": 0,
+   "EO_Fijo": 200,
+   "EO_Variable": 80,
+   "EO_VariableCada": 1000,
+   "EO_NuevasCampañas": 750,
+   "EO_NuevasCampañasCada": 3,
+   "Contratación_EV": 400,
+   "Contratación_EV_MesesAntes": 2,
+   "MB_CosteMens": 146.25,
+   "Referidos_ComVenta": 500,
+   "Afiliados_ComVenta": 500,
+   "Herramientas_Prospeccion": 1866.88,
+   "Contenido_CosteMens": 558.445,
+   "Tools_EV_HypertideSetup": 1277.47,
+   "Tools_EV_HypertideSetupMeses": 12,
+   "Tools_EV_HypertideSetupFecha": 46048
+  }
+ },
+ "esperado": {
+  "Gastos_Publicidad": [
+   2366.25,
+   706.25,
+   1326.25,
+   2026.25,
+   3026.25,
+   3026.25,
+   2326.25,
+   3026.25,
+   3026.25,
+   3766.25,
+   4466.25,
+   5186.25,
+   5926.25,
+   5926.25,
+   2026.25,
+   5926.25,
+   6646.25,
+   7366.25,
+   7366.25,
+   8106.25,
+   8826.25,
+   9526.25,
+   10266.25,
+   10966.25,
+   10966.25,
+   10966.25,
+   2026.25,
+   11686.25,
+   14606.25,
+   14606.25,
+   13146.25,
+   0,
+   0
+  ],
+  "Gastos_Prospeccion": [
+   2573.34,
+   5053.34,
+   9683.34,
+   5053.34,
+   5053.34,
+   5803.34,
+   5053.34,
+   4553.34,
+   5782.73,
+   4946.88,
+   4946.88,
+   5776.88,
+   5526.88,
+   5526.88,
+   6276.88,
+   4446.88,
+   5926.88,
+   6276.88,
+   8326.880000000001,
+   8326.880000000001,
+   9656.880000000001,
+   8406.880000000001,
+   8406.880000000001,
+   9656.880000000001,
+   8906.880000000001,
+   8906.880000000001,
+   10056.880000000001,
+   4846.88,
+   9406.880000000001,
+   13536.880000000001,
+   12786.880000000001,
+   9986.880000000001,
+   0
+  ],
+  "Gastos_Referidos": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   1000,
+   1000,
+   1000,
+   1000,
+   1000,
+   500,
+   1000,
+   1000,
+   1000,
+   1000
+  ],
+  "Gastos_Afiliados": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "Gastos_Contenido": [
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   558.445,
+   0,
+   0
+  ],
+  "TOTAL GASTOS DE CAPTACIÓN": [
+   5498.035,
+   6318.035,
+   11568.035,
+   7638.035,
+   8638.035,
+   9888.035,
+   8438.035,
+   8638.035,
+   9867.425,
+   9771.575,
+   10471.575,
+   12021.575,
+   12511.575,
+   12511.575,
+   9361.575,
+   11431.575,
+   13631.575,
+   14701.575,
+   16751.575,
+   17491.575,
+   19541.575,
+   18991.575,
+   19731.575,
+   22181.575,
+   21431.575,
+   21431.575,
+   13641.575,
+   18091.575,
+   25071.575,
+   29701.575,
+   27491.575,
+   10986.880000000001,
+   1000
+  ]
+ }
+}

@@ -5,8 +5,8 @@
  * que el tablero no sabe —ni tiene por qué saber— de dónde salen las cifras.
  *
  * El plan viene del libro de SharePoint hasta que se guarda uno en /plan;
- * desde entonces se calcula aquí (`lib/plan/propio.ts`) y del libro solo
- * quedan los gastos de captación. Los reales salen de Postgres
+ * desde entonces se calcula aquí (`lib/plan/propio.ts`), gastos de
+ * captación incluidos. Los reales salen de Postgres
  * (`lib/reales/almacen.ts`), quincena a quincena; el mes se calcula con la
  * regla de `lib/reales/mes.ts`.
  */
@@ -41,8 +41,8 @@ type Versiones = Awaited<ReturnType<typeof leerVersiones>>
 const leerDelOrigen = async (url: string, versiones: Versiones): Promise<PlanEnCache> => {
   const { contenido, nombre, modificadoEn } = await descargarLibro(url)
   const libro = leerLibro(contenido)
-  // Con un plan guardado en /plan, las cifras se calculan aquí y del libro
-  // solo quedan los gastos de captación. Sin él, el plan es el del libro.
+  // Con un plan guardado en /plan, las cifras se calculan aquí. Sin él, el
+  // plan es el del libro.
   const leido = versiones?.length ? planPropio(versiones, libro.hoja) : planDelLibro(libro)
 
   // El Excel es mensual. Las quincenas se derivan partiendo la meta por la
@@ -61,7 +61,7 @@ const leerDelOrigen = async (url: string, versiones: Versiones): Promise<PlanEnC
 
   return {
     ...plan,
-    libro: versiones?.length ? `Plan propio (gastos de captación de ${nombre})` : nombre,
+    libro: versiones?.length ? 'Plan propio' : nombre,
     modificadoEn: versiones?.at(-1)?.en ?? modificadoEn,
     // Sella cuándo se leyó. Al venir de dentro de la caché, esta marca dice
     // la edad real del dato y no el instante del render.
@@ -86,7 +86,7 @@ const obtenerPlan = cache(async (): Promise<PlanEnCache> => {
   const [{ url, version }, versiones] = await Promise.all([enlaceDelPlan(), leerVersiones()])
   // Guardar el plan en /plan cambia la huella: el tablero lo ve al recargar.
   const huella = createHash('sha256').update(`${url}|${version}|${versiones?.at(-1)?.en ?? ''}`).digest('hex').slice(0, 24)
-  return cachearLecturaDelPlan(`plan-de-ventas-tasas-previas-y-multiplicadores:${huella}`, () =>
+  return cachearLecturaDelPlan(`plan-de-ventas-con-gastos-calculados:${huella}`, () =>
     leerDelOrigen(url, versiones),
   )()
 })

@@ -3,8 +3,8 @@
  * de leerse ya calculado del libro. Cada mes sale de la versión que lo rige
  * (`lib/plan/versiones.ts`); las tasas del tablero, de la última.
  *
- * Del libro solo quedan las filas que el cálculo no hace —los gastos de
- * captación, que salen del modelo de equipos— y solo en los meses del plan.
+ * Del libro solo quedan las filas que el cálculo no hace —hoy, la de gastos
+ * de newsletter, que está vacía— y solo en los meses del plan.
  */
 
 import { planDesdeHojas, type HojaDelPlan, type PlanLeido } from '@/lib/plan/excel'
