@@ -57,6 +57,7 @@ function recortar(o: Oportunidad): Oportunidad {
     contact: o.contact ? { tags: o.contact.tags } : o.contact,
     customFields: o.customFields?.filter((c) => CAMPOS_USADOS.has(c.id)),
     attributions: o.attributions,
+    monetaryValue: o.monetaryValue,
   } satisfies Record<keyof Oportunidad, unknown> // sin olvidar ningún campo de la interfaz
 }
 
