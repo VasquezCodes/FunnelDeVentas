@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { contarEmbudo, ventasDelCrm } from '@/lib/crm/embudo'
+import { contarEmbudo, discoveriesDelCrm, ventasDelCrm } from '@/lib/crm/embudo'
 import type { Oportunidad } from '@/lib/crm/tipos'
 
 const DISCOVERY_FECHA = 'E8TbhQxVUbihOhdbZdXz'
@@ -167,5 +167,29 @@ describe('ventas una a una', () => {
   it('sin closer ni importe en el CRM, quedan vacíos y no a 0', () => {
     const venta = op({ name: '[S.F] Cliente', customFields: [{ id: FIRMA, fieldValueDate: ms('2026-11-20T10:00:00Z') }] })
     expect(ventasDelCrm({ p11: [], p12: [], p2: [venta] }, HOY)[0]).toMatchObject({ closer: null, importe: null })
+  })
+})
+
+describe('discoveries una a una', () => {
+  const PROPUESTA = 'Xg4R9m08DdbXRZz4tEvT'
+  const CLOSER = 'EeWUQToR9oEKJBQqfk6w'
+  const disc = (dia: string, extra: Oportunidad['customFields'] = [], parcial: Partial<Oportunidad> = {}) =>
+    op({ customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms(`${dia}T10:00:00Z`) }, ...(extra ?? [])], ...parcial })
+
+  it('cada discovery va con su día, su propuesta si la hubo y quien la lleva', () => {
+    const d = disc('2026-11-03', [{ id: PROPUESTA, fieldValueDate: ms('2026-11-17T10:00:00Z') }, { id: CLOSER, fieldValueString: ' Santiago Selva ' }])
+    expect(discoveriesDelCrm({ p11: [], p12: [], p2: [d] }, HOY)).toEqual([{ id: d.id, discovery: '2026-11-03', propuesta: '2026-11-17', closer: 'Santiago Selva' }])
+  })
+
+  it('son las que cuenta el embudo: ni downsells ni de después de hoy, y una propuesta de después de hoy aún no está', () => {
+    const p2 = [
+      disc('2026-11-03'),
+      disc('2026-11-04', [], { name: '[DS] Cliente' }),
+      disc('2026-12-02'),
+      disc('2026-11-05', [{ id: PROPUESTA, fieldValueDate: ms('2026-12-01T10:00:00Z') }]),
+    ]
+    const discoveries = discoveriesDelCrm({ p11: [], p12: [], p2 }, HOY)
+    expect(discoveries.map((d) => [d.discovery, d.propuesta, d.closer])).toEqual([['2026-11-03', null, null], ['2026-11-05', null, null]])
+    expect(contarEmbudo({ p11: [], p12: [], p2 }, HOY)['2026-11-Q1'].discoveries).toBe(discoveries.length)
   })
 })
