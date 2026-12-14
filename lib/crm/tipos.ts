@@ -41,6 +41,8 @@ export const CAMPO = {
   servicioContratado: 'JjK8ezXbqyftgpNgmjPO',
   /** «Closer asignado»: quien vendió. `assignedTo` no: tras la venta pasa a quien la entrega. */
   closer: 'EeWUQToR9oEKJBQqfk6w',
+  /** «SDR Asignado»: quien consiguió la discovery. */
+  sdr: '2OLyjwGuCtqDRC28mqFT',
   /** Los dos con el historial del lead («Entra como lead por …»). */
   historial1: 'kMRcTaNx7zWeM4swVilj',
   historial2: 'k4xGVDX2eqhLUcj0IH7C',

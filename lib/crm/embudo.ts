@@ -32,8 +32,8 @@ export const IDS_DEL_EMBUDO: readonly string[] = [
  */
 export const INDICADORES_CRM: ReadonlySet<string> = new Set(IDS_DEL_EMBUDO)
 
-/** «Closer asignado»: texto libre, como lo escribió el equipo. */
-const closerDe = (o: Oportunidad) => o.customFields?.find((c) => c.id === CAMPO.closer)?.fieldValueString?.trim() || null
+/** Un campo de persona («Closer asignado», «SDR Asignado»): texto libre, como lo escribió el equipo. */
+const personaDe = (o: Oportunidad, campo: string) => o.customFields?.find((c) => c.id === campo)?.fieldValueString?.trim() || null
 
 const fechaDe = (campos: CampoPersonalizado[] | undefined, id: string) => campos?.find((c) => c.id === id)?.fieldValueDate
 
@@ -94,7 +94,7 @@ export function ventasDelCrm(entrada: Embudo, hoy: string): VentaCrm[] {
     const tipo = tipoVenta(o)
     if (!firma || firma > limite || (tipo !== 'FLECHA' && tipo !== 'ARCO')) return []
     if (esDownsell(o) || canalDe(o, buscarPrimera) === 'excluir') return []
-    return [{ id: o.id, firma: new Date(firma).toISOString().slice(0, 10), tipo, closer: closerDe(o), importe: o.monetaryValue ?? null }]
+    return [{ id: o.id, firma: new Date(firma).toISOString().slice(0, 10), tipo, closer: personaDe(o, CAMPO.closer), importe: o.monetaryValue ?? null }]
   })
 }
 
@@ -106,6 +106,8 @@ export interface DiscoveryCrm {
   propuesta: string | null
   /** «Closer asignado»: muchas discoveries no lo tienen hasta que avanzan. */
   closer: string | null
+  /** «SDR Asignado»: quien la consiguió. Tampoco lo tienen todas. */
+  sdr: string | null
 }
 
 /** Las discoveries que cuenta el embudo, una a una, con las mismas reglas (eventosDeVenta). */
@@ -118,7 +120,7 @@ export function discoveriesDelCrm(entrada: Embudo, hoy: string): DiscoveryCrm[] 
     const eventos = new Map(eventosDeVenta(o))
     const discovery = dia(eventos.get('discoveries'))
     if (!discovery) return []
-    return [{ id: o.id, discovery, propuesta: dia(eventos.get('propuestas')), closer: closerDe(o) }]
+    return [{ id: o.id, discovery, propuesta: dia(eventos.get('propuestas')), closer: personaDe(o, CAMPO.closer), sdr: personaDe(o, CAMPO.sdr) }]
   })
 }
 

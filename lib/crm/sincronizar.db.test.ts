@@ -52,15 +52,15 @@ describe('sincronizar', () => {
     expect(filas.map((f) => ({ ...f, firma: f.firma.toISOString().slice(0, 10) }))).toEqual([{ firma: '2026-11-20', tipo: 'FLECHA', closer: 'Santiago Selva', importe: '9550' }])
   })
 
-  it('el plan lee en lectura.discoveries cada discovery con su propuesta y quien la lleva', async () => {
+  it('el plan lee en lectura.discoveries cada discovery con su propuesta, quien la lleva y quien la consiguió', async () => {
     const discovery: Oportunidad = {
       ...llamada, id: 'o3',
-      customFields: [{ id: 'E8TbhQxVUbihOhdbZdXz', fieldValueDate: Date.parse('2026-11-03T10:00:00Z') }, { id: 'EeWUQToR9oEKJBQqfk6w', fieldValueString: 'Santiago Selva' }],
+      customFields: [{ id: 'E8TbhQxVUbihOhdbZdXz', fieldValueDate: Date.parse('2026-11-03T10:00:00Z') }, { id: 'EeWUQToR9oEKJBQqfk6w', fieldValueString: 'Santiago Selva' }, { id: '2OLyjwGuCtqDRC28mqFT', fieldValueString: 'Carlos Soto' }],
     }
     await sincronizar({ leer: async (id) => (id === '6gTqij1a8kHlRuWknkeY' ? [discovery] : []), hoy: '2026-11-30' })
     await sincronizar({ leer: async (id) => (id === '6gTqij1a8kHlRuWknkeY' ? [discovery] : []), hoy: '2026-11-30' })
-    const filas = await sql()<{ discovery: Date; propuesta: Date | null; closer: string }[]>`select discovery, propuesta, closer from lectura.discoveries`
-    expect(filas.map((f) => ({ ...f, discovery: f.discovery.toISOString().slice(0, 10) }))).toEqual([{ discovery: '2026-11-03', propuesta: null, closer: 'Santiago Selva' }])
+    const filas = await sql()<{ discovery: Date; propuesta: Date | null; closer: string; sdr: string }[]>`select discovery, propuesta, closer, sdr from lectura.discoveries`
+    expect(filas.map((f) => ({ ...f, discovery: f.discovery.toISOString().slice(0, 10) }))).toEqual([{ discovery: '2026-11-03', propuesta: null, closer: 'Santiago Selva', sdr: 'Carlos Soto' }])
   })
 
   it('si la lectura falla, no toca quincenas_crm y guarda el error', async () => {

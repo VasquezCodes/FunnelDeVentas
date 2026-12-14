@@ -27,7 +27,7 @@ export async function sincronizar(
     await tx`delete from ventas_crm`
     if (ventas.length > 0) await tx`insert into ventas_crm ${tx(ventas, 'id', 'firma', 'tipo', 'closer', 'importe')}`
     await tx`delete from discoveries_crm`
-    if (discoveries.length > 0) await tx`insert into discoveries_crm ${tx(discoveries, 'id', 'discovery', 'propuesta', 'closer')}`
+    if (discoveries.length > 0) await tx`insert into discoveries_crm ${tx(discoveries, 'id', 'discovery', 'propuesta', 'closer', 'sdr')}`
   })
   return resultado
 }
