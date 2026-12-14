@@ -177,8 +177,8 @@ describe('discoveries una a una', () => {
     op({ customFields: [{ id: DISCOVERY_FECHA, fieldValueDate: ms(`${dia}T10:00:00Z`) }, ...(extra ?? [])], ...parcial })
 
   it('cada discovery va con su día, su propuesta si la hubo y quien la lleva', () => {
-    const d = disc('2026-11-03', [{ id: PROPUESTA, fieldValueDate: ms('2026-11-17T10:00:00Z') }, { id: CLOSER, fieldValueString: ' Santiago Selva ' }])
-    expect(discoveriesDelCrm({ p11: [], p12: [], p2: [d] }, HOY)).toEqual([{ id: d.id, discovery: '2026-11-03', propuesta: '2026-11-17', closer: 'Santiago Selva' }])
+    const d = disc('2026-11-03', [{ id: PROPUESTA, fieldValueDate: ms('2026-11-17T10:00:00Z') }, { id: CLOSER, fieldValueString: ' Santiago Selva ' }, { id: '2OLyjwGuCtqDRC28mqFT', fieldValueString: ' Carlos Soto ' }])
+    expect(discoveriesDelCrm({ p11: [], p12: [], p2: [d] }, HOY)).toEqual([{ id: d.id, discovery: '2026-11-03', propuesta: '2026-11-17', closer: 'Santiago Selva', sdr: 'Carlos Soto' }])
   })
 
   it('son las que cuenta el embudo: ni downsells ni de después de hoy, y una propuesta de después de hoy aún no está', () => {
@@ -189,7 +189,7 @@ describe('discoveries una a una', () => {
       disc('2026-11-05', [{ id: PROPUESTA, fieldValueDate: ms('2026-12-01T10:00:00Z') }]),
     ]
     const discoveries = discoveriesDelCrm({ p11: [], p12: [], p2 }, HOY)
-    expect(discoveries.map((d) => [d.discovery, d.propuesta, d.closer])).toEqual([['2026-11-03', null, null], ['2026-11-05', null, null]])
+    expect(discoveries.map((d) => [d.discovery, d.propuesta, d.closer, d.sdr])).toEqual([['2026-11-03', null, null, null], ['2026-11-05', null, null, null]])
     expect(contarEmbudo({ p11: [], p12: [], p2 }, HOY)['2026-11-Q1'].discoveries).toBe(discoveries.length)
   })
 })
